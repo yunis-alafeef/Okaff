@@ -25,6 +25,13 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const stageTiltRef = useRef<HTMLDivElement>(null);
+  const boundsRef = useRef<{ left: number; top: number; width: number; height: number }>({
+    left: 0,
+    top: 0,
+    width: STAGE_WIDTH,
+    height: STAGE_HEIGHT,
+  });
+  const isFinePointerRef = useRef<boolean>(true);
   const rafRef = useRef<number | null>(null);
   const [scale, setScale] = useState(1);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -41,42 +48,49 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
     () => getSlideSurfaceMode(currentSlide.id),
     [currentSlide.id]
   );
-  const isHeroEmerald = surfaceMode === 'emerald-hero';
+  const isRoyalHero = surfaceMode === 'royal-hero';
 
-  // Compute responsive 16:9 scale
+  // Measure & cache viewport container bounds cleanly via ResizeObserver (no layout thrash on mousemove)
   useEffect(() => {
+    isFinePointerRef.current = window.matchMedia('(pointer: fine)').matches;
     const el = wrapperRef.current;
     if (!el) return;
 
     const updateScale = () => {
       const rect = el.getBoundingClientRect();
+      boundsRef.current = {
+        left: rect.left,
+        top: rect.top,
+        width: Math.max(1, rect.width),
+        height: Math.max(1, rect.height),
+      };
       const s = Math.min(rect.width / STAGE_WIDTH, rect.height / STAGE_HEIGHT);
-      setScale(Math.max(0.2, s));
+      setScale(Math.max(0.18, s));
     };
 
     updateScale();
     const ro = new ResizeObserver(updateScale);
     ro.observe(el);
-    window.addEventListener('resize', updateScale);
+    window.addEventListener('resize', updateScale, { passive: true });
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', updateScale);
     };
   }, []);
 
-  // Subtle GPU-accelerated architectural micro-parallax on pointer movement
+  // Zero-layout-thrash compositor parallax tilt on fine-pointer desktops
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (reducedMotion || !wrapperRef.current || !stageTiltRef.current) return;
-    const rect = wrapperRef.current.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    if (reducedMotion || !isFinePointerRef.current || !stageTiltRef.current) return;
+    const b = boundsRef.current;
+    const nx = (e.clientX - b.left) / b.width - 0.5;
+    const ny = (e.clientY - b.top) / b.height - 0.5;
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
     }
     rafRef.current = requestAnimationFrame(() => {
       if (!stageTiltRef.current) return;
-      const rx = (-ny * 1.1).toFixed(3);
-      const ry = (nx * 1.3).toFixed(3);
+      const rx = (-ny * 0.95).toFixed(3);
+      const ry = (nx * 1.15).toFixed(3);
       stageTiltRef.current.style.transform = `scale(${scale}) rotateX(${rx}deg) rotateY(${ry}deg)`;
     });
   };
@@ -103,7 +117,7 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
     }
   }, [scale]);
 
-  // Show a graceful transitional cue when switching between the 5 student sections
+  // Subtle handoff notification when changing between the 5 presenters
   useEffect(() => {
     if (
       prevSectionIdRef.current &&
@@ -113,7 +127,7 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
       setSectionBanner(
         `${currentSection.defaultStudentLabel} · ${speaker} — ${currentSection.title}`
       );
-      const timer = window.setTimeout(() => setSectionBanner(null), 2600);
+      const timer = window.setTimeout(() => setSectionBanner(null), 2400);
       prevSectionIdRef.current = currentSection.id;
       return () => window.clearTimeout(timer);
     }
@@ -149,7 +163,7 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
     const dx = t.clientX - touchStartRef.current.x;
     const dy = t.clientY - touchStartRef.current.y;
     touchStartRef.current = null;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) {
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
       if (dx < 0) {
         nextSlide();
       } else {
@@ -158,8 +172,8 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
     }
   };
 
-  const bronzeBeam = !reducedMotion ? motionSpec.stage.goldBeam : undefined;
-  const emeraldTransitionSweep = !reducedMotion && isHeroEmerald;
+  const goldBeam = !reducedMotion ? motionSpec.stage.goldBeam : undefined;
+  const emeraldTransitionSweep = !reducedMotion && isRoyalHero;
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
@@ -169,11 +183,11 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
         onMouseLeave={handleMouseLeave}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className={`perspective-stage relative flex h-full w-full items-center justify-center overflow-hidden transition-colors duration-700 ${
-          isHeroEmerald ? 'bg-emerald-deep' : 'bg-softgray'
+        className={`perspective-stage relative flex h-full w-full items-center justify-center overflow-hidden transition-colors duration-500 ${
+          isRoyalHero ? 'bg-royal' : 'bg-ivory'
         }`}
       >
-        {/* Scaled 16:9 Stage */}
+        {/* Fixed 16:9 Stage Canvas — Zero Layout Shift */}
         <div
           ref={stageTiltRef}
           style={{
@@ -183,10 +197,10 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
             transformOrigin: 'center center',
             transition: reducedMotion
               ? 'none'
-              : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+              : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
-          className={`gpu-layer relative shrink-0 overflow-hidden shadow-[0_28px_84px_rgba(18,60,53,0.18)] ring-1 ${
-            isHeroEmerald ? 'bg-emerald ring-teal/50' : 'bg-ivory ring-hairline'
+          className={`gpu-layer relative shrink-0 overflow-hidden shadow-[0_24px_70px_rgba(7,59,50,0.16)] ring-1 ${
+            isRoyalHero ? 'bg-royal ring-emerald/60' : 'bg-pearl ring-hairline'
           }`}
         >
           <LayoutGroup id="waqf-keynote-stage">
@@ -197,7 +211,7 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
                 animate={stageVariants.animate}
                 exit={stageVariants.exit}
                 transition={{
-                  duration: reducedMotion ? 0.15 : motionSpec.stage.duration,
+                  duration: reducedMotion ? 0.14 : motionSpec.stage.duration,
                   ease: motionSpec.stage.ease,
                 }}
                 className="gpu-layer absolute inset-0 h-full w-full"
@@ -213,42 +227,42 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
             </AnimatePresence>
           </LayoutGroup>
 
-          {/* Emerald Reveal Curtain on Dark Hero Pivots */}
+          {/* Subtle Royal Emerald curtain release on hero pivot slides */}
           {emeraldTransitionSweep && (
             <motion.div
               key={`emerald-reveal-${currentSlide.id}`}
               aria-hidden="true"
-              initial={{ scaleX: 1, opacity: 0.42, transformOrigin: 'left center' }}
+              initial={{ scaleX: 1, opacity: 0.38, transformOrigin: 'left center' }}
               animate={{ scaleX: 0, opacity: 0, transformOrigin: 'left center' }}
-              transition={{ duration: 0.72, ease: [0.19, 1, 0.22, 1] }}
-              className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-l from-emerald-deep via-emerald to-teal/70"
+              transition={{ duration: 0.62, ease: [0.19, 1, 0.22, 1] }}
+              className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-l from-royal via-emerald to-sage/40"
             />
           )}
 
-          {/* Architectural Bronze Transition Beam */}
-          {bronzeBeam && (
+          {/* Architectural Champagne Gold Transition Beam */}
+          {goldBeam && (
             <motion.div
               key={`beam-${currentSlide.id}`}
               aria-hidden="true"
               initial={
-                bronzeBeam === 'vertical'
-                  ? { scaleX: 1, scaleY: 0, y: -450, opacity: 0.85 }
-                  : bronzeBeam === 'center'
-                  ? { scaleX: 0, opacity: 0.85 }
-                  : { x: bronzeBeam === 'rtl' ? 900 : -900, opacity: 0.8 }
+                goldBeam === 'vertical'
+                  ? { scaleX: 1, scaleY: 0, y: -450, opacity: 0.8 }
+                  : goldBeam === 'center'
+                  ? { scaleX: 0, opacity: 0.8 }
+                  : { x: goldBeam === 'rtl' ? 900 : -900, opacity: 0.78 }
               }
               animate={
-                bronzeBeam === 'vertical'
+                goldBeam === 'vertical'
                   ? { scaleY: 1, y: 900, opacity: 0 }
-                  : bronzeBeam === 'center'
+                  : goldBeam === 'center'
                   ? { scaleX: 1.15, opacity: 0 }
-                  : { x: bronzeBeam === 'rtl' ? -900 : 900, opacity: 0 }
+                  : { x: goldBeam === 'rtl' ? -900 : 900, opacity: 0 }
               }
-              transition={{ duration: 0.85, ease: [0.19, 1, 0.22, 1] }}
+              transition={{ duration: 0.72, ease: [0.19, 1, 0.22, 1] }}
               className={
-                bronzeBeam === 'vertical'
-                  ? 'pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-bronze to-transparent'
-                  : 'pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[2px] -translate-x-1/2 bg-gradient-to-b from-transparent via-bronze to-transparent'
+                goldBeam === 'vertical'
+                  ? 'pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent'
+                  : 'pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[2px] -translate-x-1/2 bg-gradient-to-b from-transparent via-gold to-transparent'
               }
             />
           )}
@@ -257,14 +271,14 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
           <AnimatePresence>
             {sectionBanner && (
               <motion.div
-                initial={{ opacity: 0, y: -16, scale: 0.97 }}
+                initial={{ opacity: 0, y: -14, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -14, scale: 0.98 }}
-                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                className="pointer-events-none absolute top-6 left-1/2 z-30 -translate-x-1/2 border border-bronze bg-emerald px-6 py-2.5 shadow-md"
+                exit={{ opacity: 0, y: -12, scale: 0.98 }}
+                transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute top-6 left-1/2 z-30 -translate-x-1/2 border border-gold bg-royal px-6 py-2.5 shadow-md"
               >
-                <p className="font-display text-sm font-semibold text-ivory">
-                  انتقال المحور · <span className="text-bronze-soft">{sectionBanner}</span>
+                <p className="font-display text-sm font-semibold text-pearl">
+                  انتقال المحور · <span className="text-gold-soft">{sectionBanner}</span>
                 </p>
               </motion.div>
             )}

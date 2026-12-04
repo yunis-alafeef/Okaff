@@ -1,33 +1,35 @@
 @import "tailwindcss";
 
 @theme {
-  --color-emerald: #123C35;
-  --color-emerald-deep: #0D2C27;
-  --color-emerald-elevated: #174840;
-  --color-teal: #286457;
-  --color-ivory: #F7F5EF;
-  --color-bronze: #B58B55;
-  --color-bronze-soft: #D5BA95;
-  --color-charcoal: #252B29;
-  --color-muted: #555E5B;
-  --color-softgray: #EAEAE5;
-  --color-hairline: #DCDAD3;
+  --color-royal: #073B32;
+  --color-royal-elevated: #0C483D;
+  --color-emerald: #14594B;
+  --color-sage: #A7B9A8;
+  --color-sage-tint: #EBF0EB;
+  --color-gold: #C6A66B;
+  --color-gold-soft: #E5D4B3;
+  --color-pearl: #FAFAF6;
+  --color-ivory: #F0F0E7;
+  --color-charcoal: #1E2925;
+  --color-muted: #42534D;
+  --color-muted-light: #C9D7CF;
+  --color-hairline: #D4DFD5;
 }
 
 @layer base {
   :root {
-    --emerald-primary: #123C35;
-    --emerald-deep: #0D2C27;
-    --emerald-elevated: #174840;
-    --deep-teal: #286457;
-    --warm-ivory: #F7F5EF;
-    --premium-bronze: #B58B55;
-    --soft-bronze: #D5BA95;
-    --charcoal: #252B29;
-    --muted-ink: #555E5B;
-    --pure-white: #FFFFFF;
-    --soft-gray: #EAEAE5;
-    --border-hairline: #DCDAD3;
+    --royal-emerald: #073B32;
+    --royal-elevated: #0C483D;
+    --emerald-green: #14594B;
+    --sage-green: #A7B9A8;
+    --sage-tint: #EBF0EB;
+    --champagne-gold: #C6A66B;
+    --champagne-soft: #E5D4B3;
+    --pearl-white: #FAFAF6;
+    --soft-ivory: #F0F0E7;
+    --charcoal-green: #1E2925;
+    --muted-green: #42534D;
+    --hairline-border: #D4DFD5;
     --font-display: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
     --font-body: 'IBM Plex Sans Arabic', 'Alexandria', sans-serif;
   }
@@ -38,13 +40,16 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: var(--warm-ivory);
-    color: var(--charcoal);
+    background-color: var(--pearl-white);
+    color: var(--charcoal-green);
     font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    text-wrap: balance;
   }
 }
 
@@ -60,51 +65,52 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Warm Ivory Editorial Surface with subtle Emerald & Bronze radial depth */
+/* Pearl White Academic Surface — subtle warm radiance, zero blur overhead */
+.pearl-luxury-paper {
+  background-color: var(--pearl-white);
+  background-image:
+    radial-gradient(circle at 10% 14%, rgba(167, 185, 168, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 90% 88%, rgba(198, 166, 107, 0.08) 0%, transparent 40%);
+}
+
+/* Soft Ivory Contrast Canvas */
 .ivory-luxury-paper {
-  background-color: var(--warm-ivory);
+  background-color: var(--soft-ivory);
   background-image:
-    radial-gradient(circle at 12% 14%, rgba(40, 100, 87, 0.06) 0%, transparent 44%),
-    radial-gradient(circle at 88% 86%, rgba(181, 139, 85, 0.07) 0%, transparent 42%);
+    radial-gradient(circle at 86% 16%, rgba(20, 89, 75, 0.06) 0%, transparent 44%),
+    radial-gradient(circle at 12% 86%, rgba(198, 166, 107, 0.08) 0%, transparent 40%);
 }
 
-/* Deep Emerald Keynote Hero Surface */
-.emerald-luxury-paper {
-  background-color: var(--emerald-primary);
+/* Royal Emerald Monumental Surface — deep institutional luxury */
+.royal-luxury-paper {
+  background-color: var(--royal-emerald);
   background-image:
-    radial-gradient(circle at 16% 18%, rgba(40, 100, 87, 0.55) 0%, transparent 52%),
-    radial-gradient(circle at 84% 84%, rgba(181, 139, 85, 0.12) 0%, transparent 45%),
-    linear-gradient(135deg, #123C35 0%, #0E312B 100%);
+    radial-gradient(circle at 18% 20%, rgba(20, 89, 75, 0.58) 0%, transparent 50%),
+    radial-gradient(circle at 84% 82%, rgba(198, 166, 107, 0.11) 0%, transparent 42%),
+    linear-gradient(135deg, #073B32 0%, #052D26 100%);
 }
 
-.editorial-grid-bg {
-  background-image:
-    linear-gradient(to left, rgba(234, 234, 229, 0.55) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(234, 234, 229, 0.55) 1px, transparent 1px);
-  background-size: 64px 64px;
-}
-
-/* Custom subtle scrollbars for Asset Studio and Overview Drawer */
+/* Clean custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--soft-gray);
+  background: var(--soft-ivory);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--deep-teal);
+  background: var(--sage-green);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--premium-bronze);
+  background: var(--emerald-green);
 }
 
-/* GPU compositing & subtle Keynote motion helpers */
+/* Strict GPU compositor layer hints — transform & opacity only */
 .gpu-layer {
   will-change: transform, opacity;
   backface-visibility: hidden;
-  transform-style: preserve-3d;
+  transform: translateZ(0);
 }
 
 .perspective-stage {
@@ -112,13 +118,14 @@
   perspective-origin: 50% 50%;
 }
 
-@keyframes bronze-shimmer-sweep {
+/* Champagne Gold hairline sweep — compositor-only transform */
+@keyframes gold-shimmer-sweep {
   0% {
     transform: translate3d(120%, 0, 0);
     opacity: 0;
   }
   25% {
-    opacity: 0.72;
+    opacity: 0.78;
   }
   100% {
     transform: translate3d(-120%, 0, 0);
@@ -126,26 +133,27 @@
   }
 }
 
-.bronze-line-sweep {
+.gold-line-sweep {
   position: relative;
   overflow: hidden;
 }
 
-.bronze-line-sweep::after {
+.gold-line-sweep::after {
   content: '';
   position: absolute;
   inset: 0;
   width: 42%;
-  background: linear-gradient(90deg, transparent, rgba(247, 245, 239, 0.7), transparent);
-  animation: bronze-shimmer-sweep 2.8s cubic-bezier(0.22, 1, 0.36, 1) 0.5s 1 both;
+  background: linear-gradient(90deg, transparent, rgba(250, 250, 246, 0.8), transparent);
+  animation: gold-shimmer-sweep 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.45s 1 both;
 }
 
+/* Gentle compositor-only Ken Burns Drift */
 @keyframes subtle-ken-burns {
   0% {
     transform: scale(1.01) translate3d(0, 0, 0);
   }
   100% {
-    transform: scale(1.06) translate3d(-0.6%, -0.4%, 0);
+    transform: scale(1.055) translate3d(-0.5%, -0.35%, 0);
   }
 }
 
@@ -159,7 +167,7 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .bronze-line-sweep::after,
+  .gold-line-sweep::after,
   .cinematic-ken-burns {
     animation: none !important;
     transform: none !important;
@@ -177,7 +185,7 @@
   #root {
     height: auto !important;
     overflow: visible !important;
-    background: var(--warm-ivory) !important;
+    background: var(--pearl-white) !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

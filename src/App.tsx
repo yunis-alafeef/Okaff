@@ -7,17 +7,21 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import { PresentationHUD } from './components/PresentationHUD';
 import { PresenterMode } from './components/PresenterMode';
-import { PrintDeckView } from './components/PrintDeckView';
 import { SlideStage } from './components/SlideStage';
 import { PresentationProvider, usePresentation } from './context/PresentationContext';
 
-// Lazy-load non-critical authoring & overview views for fast initial defense startup
+// Lazy-load non-critical authoring, overview, and on-demand print views so live presentation uses minimal DOM & memory
 const AssetStudio = lazy(() =>
   import('./components/AssetStudio').then((m) => ({ default: m.AssetStudio }))
 );
 const SlideOverviewDrawer = lazy(() =>
   import('./components/SlideOverviewDrawer').then((m) => ({
     default: m.SlideOverviewDrawer,
+  }))
+);
+const PrintDeckView = lazy(() =>
+  import('./components/PrintDeckView').then((m) => ({
+    default: m.PrintDeckView,
   }))
 );
 
@@ -43,6 +47,7 @@ const PresentationEngine: React.FC = () => {
   // Controls hidden by default during presentation; appear on mouse move, touch, or Escape
   const [hudVisible, setHudVisible] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [printDeckMounted, setPrintDeckMounted] = useState(false);
   const hideTimerRef = useRef<number | null>(null);
 
   const revealHud = useCallback(() => {
@@ -61,6 +66,27 @@ const PresentationEngine: React.FC = () => {
         window.clearTimeout(hideTimerRef.current);
       }
     };
+  }, []);
+
+  // Mount the 30-slide PrintDeckView strictly on demand when printing, never during active playback
+  useEffect(() => {
+    const onBeforePrint = () => setPrintDeckMounted(true);
+    const onAfterPrint = () => setPrintDeckMounted(false);
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+    };
+  }, []);
+
+  const handlePreparePrint = useCallback(() => {
+    setPrintDeckMounted(true);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print();
+      });
+    });
   }, []);
 
   const toggleFullscreen = useCallback(() => {
@@ -166,11 +192,11 @@ const PresentationEngine: React.FC = () => {
   }
 
   return (
-    <div className="relative h-full w-full select-none bg-ivory">
+    <div className="relative h-full w-full select-none bg-pearl">
       {mode === 'studio' ? (
         <Suspense
           fallback={
-            <div className="flex h-screen items-center justify-center bg-ivory text-sm text-muted">
+            <div className="flex h-screen items-center justify-center bg-pearl text-sm text-muted">
               جاري فتح استوديو العرض...
             </div>
           }
@@ -182,7 +208,7 @@ const PresentationEngine: React.FC = () => {
           <div
             onMouseMove={revealHud}
             onTouchStart={revealHud}
-            className="no-print relative flex h-screen w-screen overflow-hidden bg-softgray"
+            className="no-print relative flex h-screen w-screen overflow-hidden bg-ivory"
           >
             <div className="relative h-full flex-1 overflow-hidden">
               <SlideStage onUserActivity={revealHud} />
@@ -194,10 +220,14 @@ const PresentationEngine: React.FC = () => {
             </div>
             <PresenterMode />
             <Suspense fallback={null}>
-              <SlideOverviewDrawer />
+              <SlideOverviewDrawer onPreparePrint={handlePreparePrint} />
             </Suspense>
           </div>
-          <PrintDeckView />
+          {printDeckMounted && (
+            <Suspense fallback={null}>
+              <PrintDeckView />
+            </Suspense>
+          )}
         </>
       )}
 
@@ -205,7 +235,7 @@ const PresentationEngine: React.FC = () => {
       {toast && (
         <div
           role="status"
-          className="no-print fixed bottom-6 left-6 z-[60] flex items-center gap-2.5 border border-bronze bg-white px-4 py-3 text-xs font-medium text-charcoal shadow-lg"
+          className="no-print fixed bottom-6 left-6 z-[60] flex items-center gap-2.5 border border-gold bg-white px-4 py-3 text-xs font-medium text-charcoal shadow-lg"
         >
           {toast.type === 'success' && (
             <CheckCircle2 className="h-4 w-4 text-emerald" />
@@ -213,7 +243,7 @@ const PresentationEngine: React.FC = () => {
           {toast.type === 'error' && (
             <AlertCircle className="h-4 w-4 text-red-600" />
           )}
-          {toast.type === 'info' && <Info className="h-4 w-4 text-teal" />}
+          {toast.type === 'info' && <Info className="h-4 w-4 text-gold" />}
           <span>{toast.message}</span>
         </div>
       )}

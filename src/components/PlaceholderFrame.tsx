@@ -23,7 +23,7 @@ interface PlaceholderFrameProps {
   cinematicPan?: boolean;
   sharedLayoutId?: string;
   reducedMotion?: boolean;
-  variant?: 'light' | 'emerald';
+  variant?: 'light' | 'emerald' | 'sage';
 }
 
 function getSlotIcon(slotId: string) {
@@ -58,13 +58,16 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
   const Icon = getSlotIcon(slotId);
   const activeLayoutId = !reducedMotion ? sharedLayoutId : undefined;
   const isEmerald = variant === 'emerald';
+  const isSage = variant === 'sage';
 
   if (stored && !imgError) {
     const figureNode = (
       <figure
         className={`group relative overflow-hidden border ${
           isEmerald
-            ? 'border-teal bg-emerald-elevated'
+            ? 'border-emerald bg-royal-elevated'
+            : isSage
+            ? 'border-sage bg-sage-tint'
             : 'border-hairline bg-white'
         } ${activeLayoutId ? 'h-full w-full' : className}`}
       >
@@ -72,15 +75,17 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
           <img
             src={stored.dataUrl}
             alt={slot?.name ?? stored.fileName}
+            decoding="async"
+            loading="eager"
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
             className={`h-full w-full transition-transform duration-[6000ms] ease-out ${
               objectFit === 'contain'
-                ? `object-contain p-3 ${isEmerald ? 'bg-emerald-elevated' : 'bg-white'}`
+                ? `object-contain p-3 ${isEmerald ? 'bg-royal-elevated' : 'bg-white'}`
                 : 'object-cover'
             } ${
               cinematicPan && !reducedMotion
-                ? 'cinematic-ken-burns group-hover:scale-[1.08]'
+                ? 'cinematic-ken-burns group-hover:scale-[1.06]'
                 : ''
             }`}
           />
@@ -88,8 +93,8 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
             <div
               className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${
                 isEmerald
-                  ? 'from-emerald-deep/45 via-transparent to-transparent'
-                  : 'from-emerald/15 via-transparent to-transparent'
+                  ? 'from-royal/50 via-transparent to-transparent'
+                  : 'from-royal/12 via-transparent to-transparent'
               }`}
             />
           )}
@@ -98,8 +103,10 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
           <figcaption
             className={`border-t px-4 py-2 text-xs ${
               isEmerald
-                ? 'border-teal bg-emerald-deep text-ivory/80'
-                : 'border-softgray bg-ivory text-muted'
+                ? 'border-emerald bg-royal text-pearl/85'
+                : isSage
+                ? 'border-sage/70 bg-ivory text-charcoal'
+                : 'border-hairline bg-pearl text-muted'
             }`}
           >
             {caption}
@@ -112,7 +119,7 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
       return (
         <motion.div
           layoutId={activeLayoutId}
-          transition={{ duration: 0.72, ease: [0.19, 1, 0.22, 1] }}
+          transition={{ duration: 0.62, ease: [0.19, 1, 0.22, 1] }}
           className={`gpu-layer ${className}`}
         >
           {figureNode}
@@ -137,24 +144,26 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
       title="اضغط لفتح استوديو العرض ورفع هذه الصورة"
       className={`group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden border text-center transition-colors duration-200 ${
         isEmerald
-          ? 'border-teal bg-gradient-to-br from-emerald-elevated via-emerald to-emerald-deep hover:border-bronze'
-          : 'border-hairline bg-gradient-to-br from-white via-ivory to-softgray hover:border-teal'
+          ? 'border-emerald bg-gradient-to-br from-royal-elevated via-royal to-royal hover:border-gold'
+          : isSage
+          ? 'border-sage bg-gradient-to-br from-pearl via-sage-tint to-ivory hover:border-emerald'
+          : 'border-hairline bg-gradient-to-br from-white via-pearl to-ivory hover:border-emerald'
       } ${compact ? 'p-3' : 'p-6'} ${activeLayoutId ? 'h-full w-full' : className}`}
     >
-      {/* Subtle architectural Bronze corner ticks */}
-      <span className="pointer-events-none absolute top-2 right-2 h-3 w-3 border-t border-r border-bronze/65" />
-      <span className="pointer-events-none absolute top-2 left-2 h-3 w-3 border-t border-l border-bronze/65" />
-      <span className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b border-r border-bronze/65" />
-      <span className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b border-l border-bronze/65" />
+      {/* Subtle architectural Champagne Gold corner ticks */}
+      <span className="pointer-events-none absolute top-2 right-2 h-3 w-3 border-t border-r border-gold/75" />
+      <span className="pointer-events-none absolute top-2 left-2 h-3 w-3 border-t border-l border-gold/75" />
+      <span className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b border-r border-gold/75" />
+      <span className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b border-l border-gold/75" />
 
-      {/* Subtle geometric motif */}
+      {/* Subtle Islamic geometric octagonal star motif */}
       <svg
         aria-hidden="true"
         viewBox="0 0 120 120"
         className={`pointer-events-none absolute transition-transform duration-700 group-hover:rotate-6 ${
-          isEmerald ? 'opacity-[0.12] text-bronze-soft' : 'opacity-[0.07] text-emerald'
+          isEmerald ? 'opacity-[0.11] text-gold-soft' : 'opacity-[0.075] text-emerald'
         }`}
-        style={{ width: compact ? '72px' : '150px', height: compact ? '72px' : '150px' }}
+        style={{ width: compact ? '68px' : '142px', height: compact ? '68px' : '142px' }}
       >
         <rect
           x="20"
@@ -186,8 +195,8 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
         <div
           className={`flex items-center justify-center border shadow-xs transition-transform duration-200 group-hover:scale-105 ${
             isEmerald
-              ? 'border-bronze/60 bg-emerald-deep text-bronze-soft'
-              : 'border-teal/35 bg-white text-emerald'
+              ? 'border-gold/65 bg-royal text-gold-soft'
+              : 'border-sage bg-white text-emerald'
           } ${compact ? 'h-9 w-9' : 'h-12 w-12'}`}
         >
           <Icon className={compact ? 'h-4 w-4' : 'h-5 w-5'} strokeWidth={1.6} />
@@ -196,7 +205,7 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
         <div className="space-y-1">
           <p
             className={`font-display font-medium ${
-              isEmerald ? 'text-ivory' : 'text-charcoal'
+              isEmerald ? 'text-pearl' : 'text-charcoal'
             } ${compact ? 'text-xs leading-snug' : 'text-sm leading-relaxed'}`}
           >
             {slot?.placeholderPrompt ?? 'ارفع الصورة المخصصة هنا'}
@@ -204,7 +213,7 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
           {!compact && slot?.description && (
             <p
               className={`mx-auto max-w-[260px] text-xs leading-relaxed ${
-                isEmerald ? 'text-ivory/70' : 'text-muted'
+                isEmerald ? 'text-pearl/75' : 'text-muted'
               }`}
             >
               {slot.description}
@@ -214,10 +223,10 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
 
         {!compact && (
           <span
-            className={`mt-1 inline-flex items-center gap-1.5 border-b pb-0.5 text-[11px] font-medium transition-colors ${
+            className={`mt-1 inline-flex items-center gap-1.5 border-b pb-0.5 text-[11px] font-semibold transition-colors ${
               isEmerald
-                ? 'border-bronze/60 text-bronze-soft group-hover:border-bronze'
-                : 'border-bronze/60 text-bronze group-hover:border-bronze'
+                ? 'border-gold/65 text-gold-soft group-hover:border-gold'
+                : 'border-gold/75 text-emerald group-hover:border-emerald'
             }`}
           >
             افتح استوديو العرض للاستبدال
@@ -229,8 +238,8 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
         <div
           className={`absolute inset-x-0 bottom-0 border-t px-3 py-1.5 text-[11px] ${
             isEmerald
-              ? 'border-teal bg-emerald-deep/90 text-ivory/80'
-              : 'border-softgray bg-ivory/92 text-muted'
+              ? 'border-emerald bg-royal text-pearl/85'
+              : 'border-hairline bg-pearl/95 text-muted'
           }`}
         >
           {caption}
@@ -243,7 +252,7 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
     return (
       <motion.div
         layoutId={activeLayoutId}
-        transition={{ duration: 0.72, ease: [0.19, 1, 0.22, 1] }}
+        transition={{ duration: 0.62, ease: [0.19, 1, 0.22, 1] }}
         className={`gpu-layer ${className}`}
       >
         {placeholderNode}

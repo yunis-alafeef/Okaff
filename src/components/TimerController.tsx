@@ -15,7 +15,6 @@ export const TimerController: React.FC<TimerControllerProps> = ({
   const [totalElapsedSeconds, setTotalElapsedSeconds] = useState(0);
   const [running, setRunning] = useState(false);
 
-  // Reset countdown automatically when switching to a different student section
   useEffect(() => {
     setRemainingSeconds(allocatedMinutes * 60);
   }, [sectionId, allocatedMinutes]);
@@ -51,10 +50,10 @@ export const TimerController: React.FC<TimerControllerProps> = ({
   );
 
   return (
-    <div className="border border-hairline bg-ivory p-4 space-y-3">
+    <div className="border border-hairline bg-pearl p-4 space-y-3">
       <div className="flex items-center justify-between text-xs text-muted">
         <div className="flex items-center gap-1.5">
-          <Clock className="h-4 w-4 text-bronze" />
+          <Clock className="h-4 w-4 text-gold" />
           <span>مؤقت القسم التنازلي</span>
         </div>
         <span className="font-medium text-emerald tabular-nums">
@@ -69,7 +68,7 @@ export const TimerController: React.FC<TimerControllerProps> = ({
               isOvertime
                 ? 'text-red-700'
                 : remainingSeconds <= 45
-                ? 'text-bronze'
+                ? 'text-gold'
                 : 'text-emerald'
             }`}
           >
@@ -84,7 +83,7 @@ export const TimerController: React.FC<TimerControllerProps> = ({
           <button
             type="button"
             onClick={() => setRunning((r) => !r)}
-            className="inline-flex items-center gap-1.5 bg-emerald px-3 py-1.5 text-xs font-medium text-ivory transition-colors hover:bg-teal"
+            className="inline-flex items-center gap-1.5 bg-royal px-3 py-1.5 text-xs font-medium text-pearl transition-colors hover:bg-emerald"
           >
             {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             <span>{running ? 'إيقاف' : 'بدء'}</span>
@@ -96,7 +95,7 @@ export const TimerController: React.FC<TimerControllerProps> = ({
               setRemainingSeconds(allocatedSeconds);
               setTotalElapsedSeconds(0);
             }}
-            className="border border-hairline bg-white p-1.5 text-muted transition-colors hover:border-teal hover:text-emerald"
+            className="border border-hairline bg-white p-1.5 text-muted transition-colors hover:border-emerald hover:text-emerald"
             title="إعادة ضبط المؤقت"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -104,10 +103,10 @@ export const TimerController: React.FC<TimerControllerProps> = ({
         </div>
       </div>
 
-      <div className="h-1.5 w-full overflow-hidden bg-softgray">
+      <div className="h-1.5 w-full overflow-hidden bg-sage/40">
         <div
           className={`h-full transition-all duration-500 ${
-            isOvertime ? 'bg-red-700' : remainingSeconds <= 45 ? 'bg-bronze' : 'bg-teal'
+            isOvertime ? 'bg-red-700' : remainingSeconds <= 45 ? 'bg-gold' : 'bg-emerald'
           }`}
           style={{ width: `${progressRatio}%` }}
         />

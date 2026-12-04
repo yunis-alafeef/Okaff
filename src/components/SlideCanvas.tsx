@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { motion } from 'motion/react';
 import {
@@ -11,7 +11,7 @@ import {
 import { usePresentation } from '../context/PresentationContext';
 import { STORY_THREAD_STAGES } from '../data/defaultPresentation';
 import { getSlideMotionSpec } from '../lib/motionChoreography';
-import { EMERALD_TOKENS, getSlideSurfaceMode } from '../styles/themeTokens';
+import { EMERALD_TOKENS, getSlideSurfaceMode, SlideSurfaceMode } from '../styles/themeTokens';
 import {
   PreviousStudyItem,
   SlideContent,
@@ -40,7 +40,8 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const { previousStudies, assets } = usePresentation();
 
-  useEffect(() => {
+  // useLayoutEffect runs before first browser paint so zero elements flash before animation
+  useLayoutEffect(() => {
     const root = containerRef.current;
     if (!root) return;
 
@@ -93,30 +94,28 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         defaults: { ease: 'power3.out', force3D: true },
       });
 
-      // 1. Visual Priority Anchor (Identity on Slide 1 / Header cue)
       if (identity.length > 0) {
         tl.fromTo(
           identity,
-          { y: -12, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.5 * dScale, stagger: 0.08 },
+          { y: -10, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.42 * dScale, stagger: 0.06 },
           0.02
         );
       }
 
-      // 2. Typography Reveal tailored per slide narrative
-      const maskStart = slide.id === 1 ? 0.28 : 0.06;
+      const maskStart = slide.id === 1 ? 0.2 : 0.05;
       if (masks.length > 0) {
         switch (internal.headlineStyle) {
           case 'mask-right':
             tl.fromTo(
               masks,
-              { x: 34, opacity: 0, clipPath: 'inset(0% 0% 0% 100%)' },
+              { x: 28, opacity: 0, clipPath: 'inset(0% 0% 0% 100%)' },
               {
                 x: 0,
                 opacity: 1,
                 clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.68 * dScale,
-                stagger: 0.08,
+                duration: 0.56 * dScale,
+                stagger: 0.07,
               },
               maskStart
             );
@@ -124,13 +123,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           case 'split-horizon':
             tl.fromTo(
               masks,
-              { scale: 0.96, opacity: 0, clipPath: 'inset(0% 50% 0% 50%)' },
+              { scale: 0.965, opacity: 0, clipPath: 'inset(0% 42% 0% 42%)' },
               {
                 scale: 1,
                 opacity: 1,
                 clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.66 * dScale,
-                stagger: 0.08,
+                duration: 0.54 * dScale,
+                stagger: 0.07,
               },
               maskStart
             );
@@ -138,13 +137,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           case 'type-lift':
             tl.fromTo(
               masks,
-              { y: 20, rotateX: -12, opacity: 0 },
+              { y: 18, rotateX: -9, opacity: 0 },
               {
                 y: 0,
                 rotateX: 0,
                 opacity: 1,
-                duration: 0.62 * dScale,
-                stagger: 0.08,
+                duration: 0.52 * dScale,
+                stagger: 0.07,
                 transformOrigin: 'center bottom',
               },
               maskStart
@@ -153,12 +152,12 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           case 'scale-settle':
             tl.fromTo(
               masks,
-              { scale: 1.05, opacity: 0 },
+              { scale: 1.045, opacity: 0 },
               {
                 scale: 1,
                 opacity: 1,
-                duration: 0.68 * dScale,
-                stagger: 0.08,
+                duration: 0.56 * dScale,
+                stagger: 0.07,
               },
               maskStart
             );
@@ -167,13 +166,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           default:
             tl.fromTo(
               masks,
-              { y: 26, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' },
+              { y: 22, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' },
               {
                 y: 0,
                 opacity: 1,
                 clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.66 * dScale,
-                stagger: 0.08,
+                duration: 0.54 * dScale,
+                stagger: 0.07,
               },
               maskStart
             );
@@ -181,50 +180,47 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         }
       }
 
-      // 3. Progressive Gold Horizon Drawing
       if (lines.length > 0) {
         tl.fromTo(
           lines,
           { scaleX: 0, transformOrigin: internal.lineOrigin },
           {
             scaleX: 1,
-            duration: 0.72 * dScale,
-            stagger: 0.08,
+            duration: 0.6 * dScale,
+            stagger: 0.07,
             ease: 'power2.inOut',
           },
-          maskStart + 0.14
+          maskStart + 0.12
         );
       }
 
-      // 4. Sequential Narrative Text Timing (never competing with headlines)
       if (items.length > 0) {
         tl.fromTo(
           items,
-          { y: 14, opacity: 0 },
+          { y: 12, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.48 * dScale,
-            stagger: 0.065 * dScale,
+            duration: 0.42 * dScale,
+            stagger: 0.055 * dScale,
           },
-          maskStart + 0.22
+          maskStart + 0.18
         );
       }
 
-      // 5. Geometric Mask Media Reveal (Images & Frames)
       if (parallax.length > 0) {
-        const mediaStart = slide.id === 1 ? 0.34 : 0.16;
+        const mediaStart = slide.id === 1 ? 0.26 : 0.14;
         switch (internal.mediaReveal) {
           case 'curtain-right':
             tl.fromTo(
               parallax,
-              { scale: 1.06, opacity: 0.2, clipPath: 'inset(0% 0% 0% 100%)' },
+              { scale: 1.045, opacity: 0.25, clipPath: 'inset(0% 0% 0% 100%)' },
               {
                 scale: 1,
                 opacity: 1,
                 clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.85 * dScale,
-                stagger: 0.1,
+                duration: 0.7 * dScale,
+                stagger: 0.08,
                 ease: 'power2.out',
               },
               mediaStart
@@ -233,13 +229,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           case 'curtain-left':
             tl.fromTo(
               parallax,
-              { scale: 1.06, opacity: 0.2, clipPath: 'inset(0% 100% 0% 0%)' },
+              { scale: 1.045, opacity: 0.25, clipPath: 'inset(0% 100% 0% 0%)' },
               {
                 scale: 1,
                 opacity: 1,
                 clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.85 * dScale,
-                stagger: 0.1,
+                duration: 0.7 * dScale,
+                stagger: 0.08,
                 ease: 'power2.out',
               },
               mediaStart
@@ -248,13 +244,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           case 'curtain-up':
             tl.fromTo(
               parallax,
-              { scale: 1.05, opacity: 0.2, clipPath: 'inset(100% 0% 0% 0%)' },
+              { scale: 1.04, opacity: 0.25, clipPath: 'inset(100% 0% 0% 0%)' },
               {
                 scale: 1,
                 opacity: 1,
                 clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.84 * dScale,
-                stagger: 0.1,
+                duration: 0.68 * dScale,
+                stagger: 0.08,
                 ease: 'power2.out',
               },
               mediaStart
@@ -263,13 +259,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           case 'iris-center':
             tl.fromTo(
               parallax,
-              { scale: 1.05, opacity: 0.3, clipPath: 'circle(10% at 50% 50%)' },
+              { scale: 1.04, opacity: 0.35, clipPath: 'circle(12% at 50% 50%)' },
               {
                 scale: 1,
                 opacity: 1,
                 clipPath: 'circle(100% at 50% 50%)',
-                duration: 0.9 * dScale,
-                stagger: 0.1,
+                duration: 0.72 * dScale,
+                stagger: 0.08,
                 ease: 'power2.out',
               },
               mediaStart
@@ -279,12 +275,12 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           default:
             tl.fromTo(
               parallax,
-              { scale: 1.07, opacity: 0 },
+              { scale: 1.05, opacity: 0 },
               {
                 scale: 1,
                 opacity: 1,
-                duration: 0.86 * dScale,
-                stagger: 0.1,
+                duration: 0.7 * dScale,
+                stagger: 0.08,
                 ease: 'power2.out',
               },
               mediaStart
@@ -293,9 +289,8 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         }
       }
 
-      // 6. Staggered Card Choreography tailored to section & story
       if (cards.length > 0) {
-        const cardStart = slide.id === 1 ? 0.56 : 0.26;
+        const cardStart = slide.id === 1 ? 0.42 : 0.22;
         const staggerCfg = {
           each: internal.staggerStep * dScale,
           from: internal.cardStaggerFrom,
@@ -305,22 +300,22 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           cards.forEach((cardEl, idx) => {
             tl.fromTo(
               cardEl,
-              { x: idx % 2 === 0 ? 36 : -36, opacity: 0 },
-              { x: 0, opacity: 1, duration: 0.54 * dScale },
+              { x: idx % 2 === 0 ? 30 : -30, opacity: 0 },
+              { x: 0, opacity: 1, duration: 0.46 * dScale },
               cardStart + idx * (internal.staggerStep * dScale)
             );
           });
         } else {
           const fromProps =
             internal.cardDirection === 'from-right'
-              ? { x: 32, opacity: 0 }
+              ? { x: 26, opacity: 0 }
               : internal.cardDirection === 'from-left'
-              ? { x: -32, opacity: 0 }
+              ? { x: -26, opacity: 0 }
               : internal.cardDirection === 'scale-pop'
-              ? { scale: 0.91, y: 12, opacity: 0 }
+              ? { scale: 0.93, y: 10, opacity: 0 }
               : internal.cardDirection === 'tilt-in'
-              ? { rotateX: 9, y: 18, opacity: 0, transformOrigin: 'center top' }
-              : { y: 20, opacity: 0, scale: 0.98 };
+              ? { rotateX: 8, y: 14, opacity: 0, transformOrigin: 'center top' }
+              : { y: 16, opacity: 0, scale: 0.985 };
 
           tl.fromTo(
             cards,
@@ -331,7 +326,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
               scale: 1,
               rotateX: 0,
               opacity: 1,
-              duration: 0.54 * dScale,
+              duration: 0.46 * dScale,
               stagger: staggerCfg,
             },
             cardStart
@@ -339,20 +334,19 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         }
       }
 
-      // 7. Precision Micro-Icon Choreography
       if (icons.length > 0) {
         tl.fromTo(
           icons,
-          { scale: 0.72, opacity: 0 },
+          { scale: 0.76, opacity: 0 },
           {
             scale: 1,
             opacity: 1,
-            duration: 0.42 * dScale,
-            stagger: 0.06,
-            ease: 'back.out(1.6)',
+            duration: 0.36 * dScale,
+            stagger: 0.05,
+            ease: 'back.out(1.5)',
             transformOrigin: 'center center',
           },
-          0.38
+          0.32
         );
       }
 
@@ -361,11 +355,11 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           iconPaths,
           {
             strokeDashoffset: 0,
-            duration: 0.55 * dScale,
-            stagger: 0.04,
+            duration: 0.48 * dScale,
+            stagger: 0.035,
             ease: 'power2.inOut',
           },
-          0.46
+          0.38
         );
       }
     }, containerRef);
@@ -375,29 +369,30 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     };
   }, [slide.id, reducedMotion]);
 
-  const surfaceMode = getSlideSurfaceMode(slide.id);
-  const isHeroEmerald = surfaceMode === 'emerald-hero';
+  const surfaceMode: SlideSurfaceMode = getSlideSurfaceMode(slide.id);
+  const isRoyalHero = surfaceMode === 'royal-hero';
+  const isSageFeature = surfaceMode === 'sage-feature';
 
   const HeaderChrome = () => (
     <div
       className={`flex items-center justify-between border-b pb-4 ${
-        isHeroEmerald ? 'border-ivory/15' : 'border-hairline'
+        isRoyalHero ? 'border-pearl/15' : 'border-hairline'
       }`}
     >
       <div
         className={`flex items-center gap-3 text-xs tracking-wide ${
-          isHeroEmerald ? 'text-ivory/75' : 'text-muted'
+          isRoyalHero ? 'text-pearl/80' : 'text-muted'
         }`}
       >
         <span
-          className={`font-display font-semibold tabular-nums ${
-            isHeroEmerald ? 'text-bronze-soft' : 'text-bronze'
+          className={`font-display font-bold tabular-nums ${
+            isRoyalHero ? 'text-gold-soft' : 'text-gold'
           }`}
         >
           {String(slide.id).padStart(2, '0')} / 30
         </span>
         <span aria-hidden="true">·</span>
-        <span className={`font-medium ${isHeroEmerald ? 'text-ivory' : 'text-emerald'}`}>
+        <span className={`font-semibold ${isRoyalHero ? 'text-pearl' : 'text-emerald'}`}>
           {section.defaultStudentLabel}: {speakerName}
         </span>
         <span aria-hidden="true">·</span>
@@ -405,15 +400,15 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       </div>
       <div
         className={`flex items-center gap-3 text-xs ${
-          isHeroEmerald ? 'text-ivory/75' : 'text-muted'
+          isRoyalHero ? 'text-pearl/80' : 'text-muted'
         }`}
       >
         {slide.isHypotheticalCase && (
           <span
             className={`border px-3 py-1 font-medium ${
-              isHeroEmerald
-                ? 'border-bronze/60 bg-emerald-deep text-bronze-soft'
-                : 'border-bronze/50 bg-white text-emerald'
+              isRoyalHero
+                ? 'border-gold/65 bg-royal-elevated text-gold-soft'
+                : 'border-sage bg-sage-tint text-royal'
             }`}
           >
             {slide.hypotheticalNote ?? 'مثال توضيحي افتراضي لأغراض الشرح'}
@@ -429,7 +424,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     return (
       <div
         className={`anim-item flex items-center justify-between border-t pt-3 text-[11.5px] ${
-          isHeroEmerald ? 'border-ivory/15' : 'border-hairline'
+          isRoyalHero ? 'border-pearl/15' : 'border-hairline'
         }`}
       >
         {STORY_THREAD_STAGES.map((stage, idx) => {
@@ -439,18 +434,18 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
             <React.Fragment key={stage}>
               <div className="relative flex items-center gap-1.5 pb-1">
                 <span
-                  className={`tabular-nums font-semibold ${
+                  className={`tabular-nums font-bold ${
                     active
-                      ? isHeroEmerald
-                        ? 'text-bronze-soft'
-                        : 'text-bronze'
+                      ? isRoyalHero
+                        ? 'text-gold-soft'
+                        : 'text-gold'
                       : passed
-                      ? isHeroEmerald
-                        ? 'text-ivory'
-                        : 'text-teal'
-                      : isHeroEmerald
-                      ? 'text-ivory/40'
-                      : 'text-muted/55'
+                      ? isRoyalHero
+                        ? 'text-pearl'
+                        : 'text-emerald'
+                      : isRoyalHero
+                      ? 'text-pearl/45'
+                      : 'text-muted/60'
                   }`}
                 >
                   {String(idx + 1).padStart(2, '0')}
@@ -458,14 +453,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 <span
                   className={
                     active
-                      ? `font-display font-bold ${isHeroEmerald ? 'text-ivory' : 'text-emerald'}`
+                      ? `font-display font-bold ${isRoyalHero ? 'text-pearl' : 'text-royal'}`
                       : passed
-                      ? isHeroEmerald
-                        ? 'text-ivory/80'
+                      ? isRoyalHero
+                        ? 'text-pearl/85'
                         : 'text-charcoal'
-                      : isHeroEmerald
-                      ? 'text-ivory/40'
-                      : 'text-muted/55'
+                      : isRoyalHero
+                      ? 'text-pearl/45'
+                      : 'text-muted/60'
                   }
                 >
                   {stage}
@@ -473,17 +468,17 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 {active && !reducedMotion && (
                   <motion.span
                     layoutId="story-ribbon-underline"
-                    transition={{ duration: 0.45, ease: [0.19, 1, 0.22, 1] }}
-                    className="absolute inset-x-0 bottom-0 h-[2px] bg-bronze"
+                    transition={{ duration: 0.42, ease: [0.19, 1, 0.22, 1] }}
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-gold"
                   />
                 )}
                 {active && reducedMotion && (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-bronze" />
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-gold" />
                 )}
               </div>
               {idx < STORY_THREAD_STAGES.length - 1 && (
                 <span
-                  className={isHeroEmerald ? 'text-bronze-soft/65' : 'text-bronze/75'}
+                  className={isRoyalHero ? 'text-gold-soft/70' : 'text-gold/80'}
                   aria-hidden="true"
                 >
                   ←
@@ -500,21 +495,24 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     <div
       ref={containerRef}
       className={`relative flex h-full w-full flex-col justify-between overflow-hidden px-16 py-11 ${
-        isHeroEmerald
-          ? 'emerald-luxury-paper text-ivory'
+        isRoyalHero
+          ? 'royal-luxury-paper text-pearl'
+          : isSageFeature
+          ? 'pearl-luxury-paper text-charcoal'
           : 'ivory-luxury-paper text-charcoal'
       }`}
     >
+      {/* Subtle architectural hairline frame & Champagne Gold corner */}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute top-0 left-0 h-28 w-28 border-b border-r ${
-          isHeroEmerald ? 'border-ivory/15' : 'border-hairline/75'
+          isRoyalHero ? 'border-pearl/15' : 'border-hairline'
         }`}
       />
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute bottom-0 right-0 h-24 w-24 border-t border-l ${
-          isHeroEmerald ? 'border-bronze/35' : 'border-bronze/30'
+          isRoyalHero ? 'border-gold/40' : 'border-gold/45'
         }`}
       />
 
@@ -527,7 +525,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           reducedMotion,
           previousStudies,
           assets,
-          isHeroEmerald,
+          isRoyalHero,
         })}
       </div>
 
@@ -536,7 +534,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           <StoryRibbon activeIdx={slide.storyStageIndex} />
           <div
             className={`flex items-center justify-between text-[11px] ${
-              isHeroEmerald ? 'text-ivory/65' : 'text-muted'
+              isRoyalHero ? 'text-pearl/70' : 'text-muted'
             }`}
           >
             <span>{team.projectTitle}</span>
@@ -556,7 +554,7 @@ interface BodyProps {
   reducedMotion: boolean;
   previousStudies: PreviousStudyItem[];
   assets: Record<string, StoredAsset>;
-  isHeroEmerald: boolean;
+  isRoyalHero: boolean;
 }
 
 function renderSlideBody({
@@ -565,22 +563,22 @@ function renderSlideBody({
   reducedMotion,
   previousStudies,
   assets,
-  isHeroEmerald,
+  isRoyalHero,
 }: BodyProps): React.ReactNode {
   const coverBackdropAsset =
     assets['photo-ibb-governorate'] ?? assets['doc-waqf-historical'];
 
   switch (slide.id) {
-    // 01 — EMERALD HERO COVER
+    // 01 — ROYAL EMERALD HERO COVER (Cinematic geometry + pure institutional framing, zero blur)
     case 1:
       return (
         <div className="relative flex h-full flex-col justify-between">
-          {/* Partial Visual Background Layer */}
-          <div className="pointer-events-none absolute inset-y-4 left-0 w-[46%] overflow-hidden border border-teal/55">
+          <div className="pointer-events-none absolute inset-y-4 left-0 w-[46%] overflow-hidden border border-emerald/65">
             {coverBackdropAsset ? (
               <img
                 src={coverBackdropAsset.dataUrl}
                 alt="خلفية بصرية للمشروع"
+                decoding="async"
                 className={`h-full w-full object-cover opacity-35 ${
                   !reducedMotion ? 'cinematic-ken-burns' : ''
                 }`}
@@ -594,11 +592,11 @@ function renderSlideBody({
                 className="h-full w-full opacity-55"
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-l from-emerald via-emerald/80 to-emerald/30" />
+            <div className="absolute inset-0 bg-gradient-to-l from-royal via-royal/82 to-royal/30" />
           </div>
 
-          {/* 1. Identity First */}
-          <div className="anim-identity relative z-10 flex items-center justify-between border-b border-ivory/15 pb-5">
+          {/* 1. Institutional Identity First */}
+          <div className="anim-identity relative z-10 flex items-center justify-between border-b border-pearl/15 pb-5">
             <div className="flex items-center gap-4">
               <PlaceholderFrame
                 slotId="logo-university"
@@ -626,26 +624,26 @@ function renderSlideBody({
                 className="h-16 w-16"
               />
             </div>
-            <div className="border border-teal bg-emerald-elevated/90 px-5 py-2.5 text-left text-xs leading-relaxed text-ivory/80 backdrop-blur-xs">
-              <p className="font-display font-semibold text-ivory">{team.university}</p>
+            <div className="border border-emerald bg-royal-elevated px-5 py-2.5 text-left text-xs leading-relaxed text-pearl/85">
+              <p className="font-display font-semibold text-pearl">{team.university}</p>
               <p>
                 {team.college} · {team.department}
               </p>
-              <p className="tabular-nums font-medium text-bronze-soft">{team.academicYear}</p>
+              <p className="tabular-nums font-medium text-gold-soft">{team.academicYear}</p>
             </div>
           </div>
 
-          {/* 2. Project Title & Subtitle */}
+          {/* 2. Monumental Hero Title & Emblem */}
           <div className="relative z-10 grid grid-cols-12 items-center gap-8 py-6">
-            <div className="col-span-8 space-y-5 border border-bronze/45 bg-emerald-deep/75 p-7 backdrop-blur-xs">
-              <p className="anim-mask text-sm font-semibold tracking-wide text-bronze-soft">
+            <div className="col-span-8 space-y-5 border border-gold/45 bg-royal-elevated p-8 shadow-sm">
+              <p className="anim-mask text-sm font-semibold tracking-wide text-gold-soft">
                 {team.projectSubtitle}
               </p>
-              <h1 className="anim-mask font-display text-[44px] font-bold leading-[1.24] text-ivory">
+              <h1 className="anim-mask font-display text-[44px] font-bold leading-[1.24] text-pearl">
                 {team.projectTitle}
               </h1>
-              <div className="anim-line bronze-line-sweep h-[2px] w-36 bg-bronze" />
-              <p className="anim-item max-w-2xl text-base leading-relaxed text-ivory/85">
+              <div className="anim-line gold-line-sweep h-[2px] w-36 bg-gold" />
+              <p className="anim-item max-w-2xl text-base leading-relaxed text-pearl/90">
                 {slide.summary}
               </p>
             </div>
@@ -661,11 +659,11 @@ function renderSlideBody({
             </div>
           </div>
 
-          {/* 3. Details (Supervisor + 5 Students) */}
-          <div className="anim-card relative z-10 grid grid-cols-12 items-center gap-5 border-t border-ivory/15 pt-5">
-            <div className="col-span-3 border-l border-ivory/15 pl-4">
-              <p className="text-xs text-ivory/70">المشرف الأكاديمي</p>
-              <p className="mt-1 font-display text-sm font-bold text-ivory">
+          {/* 3. Supervisor & 5 Presenters */}
+          <div className="anim-card relative z-10 grid grid-cols-12 items-center gap-5 border-t border-pearl/15 pt-5">
+            <div className="col-span-3 border-l border-pearl/15 pl-4">
+              <p className="text-xs text-pearl/70">المشرف الأكاديمي</p>
+              <p className="mt-1 font-display text-sm font-bold text-pearl">
                 {team.supervisorName}
               </p>
             </div>
@@ -679,12 +677,12 @@ function renderSlideBody({
               ].map((st) => (
                 <div
                   key={st.num}
-                  className="border border-teal bg-emerald-elevated/90 px-3 py-2.5"
+                  className="border border-emerald bg-royal-elevated px-3 py-2.5"
                 >
-                  <span className="tabular-nums text-[11px] font-semibold text-bronze-soft">
+                  <span className="tabular-nums text-[11px] font-bold text-gold-soft">
                     {st.num}
                   </span>
-                  <p className="mt-0.5 truncate font-display text-xs font-semibold text-ivory">
+                  <p className="mt-0.5 truncate font-display text-xs font-semibold text-pearl">
                     {st.name}
                   </p>
                 </div>
@@ -694,7 +692,7 @@ function renderSlideBody({
         </div>
       );
 
-    // 02 — WHERE DID THE IDEA START? (Emerald Split Focus Quote + Document-to-Property Bridge)
+    // 02 — WHERE DID THE IDEA START? (Pearl White + Sage/Emerald Bridge Composition)
     case 2:
       return (
         <div className="flex h-full flex-col justify-between gap-6">
@@ -703,10 +701,10 @@ function renderSlideBody({
               <h2 className="anim-mask font-display text-[34px] font-bold leading-snug text-emerald">
                 {slide.title}
               </h2>
-              <div className="anim-line h-[2px] w-28 bg-bronze" />
+              <div className="anim-line h-[2px] w-28 bg-gold" />
             </div>
-            <div className="col-span-5 border border-bronze bg-emerald p-4 text-ivory shadow-xs">
-              <p className="anim-item font-display text-sm font-semibold leading-relaxed text-ivory">
+            <div className="col-span-5 border border-gold bg-royal p-4 text-pearl shadow-xs">
+              <p className="anim-item font-display text-sm font-semibold leading-relaxed text-pearl">
                 {slide.subtitle}
               </p>
             </div>
@@ -719,17 +717,18 @@ function renderSlideBody({
                 cinematicPan
                 sharedLayoutId="shared-waqf-doc"
                 reducedMotion={reducedMotion}
+                variant="sage"
                 className="anim-parallax h-full w-full"
                 caption="1. وثيقة وقفية قديمة — الأصل التاريخي المحفوظ ورقياً"
               />
             </div>
 
             <div className="col-span-2 flex flex-col items-center justify-center gap-3 text-center">
-              <div className="anim-line bronze-line-sweep h-[2px] w-full bg-bronze" />
-              <div className="anim-card border border-bronze bg-emerald px-3.5 py-2 text-xs font-semibold text-bronze-soft">
+              <div className="anim-line gold-line-sweep h-[2px] w-full bg-gold" />
+              <div className="anim-card border border-gold bg-royal px-3.5 py-2 text-xs font-semibold text-gold-soft">
                 جسر الترابط
               </div>
-              <div className="anim-line bronze-line-sweep h-[2px] w-full bg-bronze" />
+              <div className="anim-line gold-line-sweep h-[2px] w-full bg-gold" />
               <p className="anim-item text-[11px] leading-relaxed text-muted">
                 {slide.summary}
               </p>
@@ -741,6 +740,7 @@ function renderSlideBody({
                 cinematicPan
                 sharedLayoutId="shared-waqf-property"
                 reducedMotion={reducedMotion}
+                variant="light"
                 className="anim-parallax h-full w-full"
                 caption="2. العقار الوقفي — الواقع المكاني والتعاقدي والمالي"
               />
@@ -749,7 +749,7 @@ function renderSlideBody({
         </div>
       );
 
-    // 03 — REALITY OF WAQF MANAGEMENT (Fragmented visual composition of the 5 challenges)
+    // 03 — REALITY OF WAQF MANAGEMENT (Asymmetric Editorial Stagger + Pearl Cards)
     case 3:
       return (
         <div className="grid h-full grid-cols-12 gap-8 items-stretch">
@@ -758,7 +758,7 @@ function renderSlideBody({
               <h2 className="anim-mask font-display text-[34px] font-bold leading-snug text-emerald">
                 {slide.title}
               </h2>
-              <div className="anim-line bronze-line-sweep h-[2px] w-24 bg-bronze" />
+              <div className="anim-line gold-line-sweep h-[2px] w-24 bg-gold" />
               <p className="anim-item text-sm leading-relaxed text-muted">{slide.summary}</p>
             </div>
             <div className="grid grid-cols-2 gap-4 flex-1 min-h-0">
@@ -772,6 +772,7 @@ function renderSlideBody({
                 slotId="doc-basira"
                 sharedLayoutId="shared-basira-doc"
                 reducedMotion={reducedMotion}
+                variant="sage"
                 className="anim-parallax h-full w-full"
                 caption="الوثائق والبصائر القديمة"
               />
@@ -784,15 +785,19 @@ function renderSlideBody({
               return (
                 <div
                   key={i}
-                  className={`anim-card flex items-center justify-between border border-softgray bg-white px-6 py-4 shadow-xs ${offsetClass}`}
+                  className={`anim-card flex items-center justify-between border px-6 py-4 shadow-xs ${
+                    i % 2 === 0
+                      ? 'border-hairline bg-white'
+                      : 'border-sage/75 bg-sage-tint'
+                  } ${offsetClass}`}
                 >
                   <div className="flex items-center gap-4">
-                    <span className="font-display text-xl font-bold text-bronze tabular-nums">
+                    <span className="font-display text-xl font-bold text-gold tabular-nums">
                       0{i + 1}
                     </span>
                     <p className="text-base font-medium text-charcoal">{pt}</p>
                   </div>
-                  <span className="text-xs text-teal font-medium">مسار منفصل</span>
+                  <span className="text-xs font-semibold text-emerald">مسار منفصل</span>
                 </div>
               );
             })}
@@ -800,41 +805,45 @@ function renderSlideBody({
         </div>
       );
 
-    // 04 — RESEARCH PROBLEM (Emerald Hero Banner + 4 Ivory Sub-Problem Pillars)
+    // 04 — RESEARCH PROBLEM (Royal Banner + 4 Sage-Tinted & Pearl Pillars)
     case 4:
       return (
         <div className="flex h-full flex-col justify-between gap-6">
-          <div className="anim-card border border-bronze bg-emerald p-7 text-ivory shadow-sm">
-            <p className="text-xs font-semibold text-bronze-soft">المشكلة البحثية الرئيسية</p>
-            <h2 className="anim-mask mt-2 font-display text-[32px] font-bold leading-snug text-ivory">
+          <div className="anim-card border border-gold bg-royal p-7 text-pearl shadow-sm">
+            <p className="text-xs font-semibold text-gold-soft">المشكلة البحثية الرئيسية</p>
+            <h2 className="anim-mask mt-2 font-display text-[32px] font-bold leading-snug text-pearl">
               {slide.title}
             </h2>
-            <p className="anim-item mt-2 text-sm text-ivory/80">{slide.summary}</p>
+            <p className="anim-item mt-2 text-sm text-pearl/85">{slide.summary}</p>
           </div>
 
           <div className="grid grid-cols-4 gap-5 flex-1">
             {slide.points.map((pt, i) => (
               <div
                 key={i}
-                className="anim-card flex flex-col justify-between border border-hairline bg-white p-6"
+                className={`anim-card flex flex-col justify-between border p-6 ${
+                  i % 2 === 1
+                    ? 'border-sage bg-sage-tint'
+                    : 'border-hairline bg-white'
+                }`}
               >
-                <div className="flex items-baseline justify-between border-b border-softgray pb-4">
-                  <span className="font-display text-4xl font-bold text-teal/25 tabular-nums">
+                <div className="flex items-baseline justify-between border-b border-hairline pb-4">
+                  <span className="font-display text-4xl font-bold text-gold tabular-nums">
                     0{i + 1}
                   </span>
-                  <span className="text-xs font-semibold text-bronze">مشكلة فرعية</span>
+                  <span className="text-xs font-semibold text-emerald">مشكلة فرعية</span>
                 </div>
-                <p className="my-auto py-4 font-display text-lg font-bold leading-relaxed text-emerald">
+                <p className="my-auto py-4 font-display text-lg font-bold leading-relaxed text-royal">
                   {pt}
                 </p>
-                <div className="h-[2px] w-12 bg-bronze" />
+                <div className="h-[2px] w-12 bg-gold" />
               </div>
             ))}
           </div>
         </div>
       );
 
-    // 05 — OUR VISION FOR THE SOLUTION (Scattered-to-Unified Convergence Diagram)
+    // 05 — OUR VISION FOR THE SOLUTION (Pearl Diagram Gallery)
     case 5:
       return (
         <div className="flex h-full flex-col justify-between gap-4">
@@ -855,44 +864,44 @@ function renderSlideBody({
         </div>
       );
 
-    // 06 — DIGITAL WAQF ASSET (Emerald Hero Centerpiece Slide of Section 1)
+    // 06 — DIGITAL WAQF ASSET (Royal Emerald Hero Scene)
     case 6:
       return (
         <div className="grid h-full grid-cols-12 gap-6 items-stretch">
           <div className="col-span-4 flex flex-col justify-between gap-4">
             <div className="space-y-2">
-              <h2 className="anim-mask font-display text-[28px] font-bold leading-snug text-ivory">
+              <h2 className="anim-mask font-display text-[28px] font-bold leading-snug text-pearl">
                 {slide.title}
               </h2>
-              <p className="anim-item text-xs leading-relaxed text-ivory/80">{slide.summary}</p>
+              <p className="anim-item text-xs leading-relaxed text-pearl/85">{slide.summary}</p>
             </div>
             <PlaceholderFrame
               slotId="photo-waqf-property"
               cinematicPan
               sharedLayoutId="shared-waqf-property"
               reducedMotion={reducedMotion}
-              variant={isHeroEmerald ? 'emerald' : 'light'}
+              variant={isRoyalHero ? 'emerald' : 'light'}
               className="anim-parallax flex-1 w-full"
               caption="العقار الوقفي الافتراضي في المركز"
             />
-            <div className="anim-card border border-bronze bg-emerald-deep p-4">
-              <p className="font-display text-sm font-bold leading-relaxed text-bronze-soft">
+            <div className="anim-card border border-gold bg-royal-elevated p-4">
+              <p className="font-display text-sm font-bold leading-relaxed text-gold-soft">
                 {slide.quoteOrCallout}
               </p>
             </div>
           </div>
 
-          <div className="col-span-8 border border-teal bg-emerald-elevated p-5 flex items-center">
+          <div className="col-span-8 border border-emerald bg-royal-elevated p-5 flex items-center">
             <ConceptualDiagram
               kind="digital-waqf-hub"
               reducedMotion={reducedMotion}
-              darkSurface={isHeroEmerald}
+              darkSurface={isRoyalHero}
             />
           </div>
         </div>
       );
 
-    // 07 — WHAT IS WAQF & PROPERTY CLASSIFICATIONS
+    // 07 — WHAT IS WAQF & PROPERTY CLASSIFICATIONS (Editorial Two-Column Registry)
     case 7:
       return (
         <div className="grid h-full grid-cols-12 gap-8 items-stretch">
@@ -901,7 +910,7 @@ function renderSlideBody({
               <h2 className="anim-mask font-display text-[34px] font-bold leading-snug text-emerald">
                 {slide.title}
               </h2>
-              <div className="anim-line h-[2px] w-24 bg-bronze" />
+              <div className="anim-line h-[2px] w-24 bg-gold" />
               <p className="anim-item text-sm leading-relaxed text-muted">{slide.summary}</p>
             </div>
             <div className="space-y-3 my-auto">
@@ -909,7 +918,7 @@ function renderSlideBody({
                 const [head, body] = pt.split(':');
                 return (
                   <div key={i} className="anim-card border border-hairline bg-white p-4">
-                    <h3 className="font-display text-sm font-bold text-teal">{head}</h3>
+                    <h3 className="font-display text-sm font-bold text-emerald">{head}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-charcoal">{body}</p>
                   </div>
                 );
@@ -917,27 +926,27 @@ function renderSlideBody({
             </div>
           </div>
 
-          <div className="col-span-7 flex flex-col justify-between border border-hairline bg-white p-7">
+          <div className="col-span-7 flex flex-col justify-between border border-sage bg-sage-tint p-7">
             <div>
-              <span className="text-xs font-semibold text-bronze">تصنيف الممتلكات الوقفية</span>
-              <h3 className="mt-1 font-display text-2xl font-bold text-emerald">
+              <span className="text-xs font-bold text-gold">تصنيف الممتلكات الوقفية</span>
+              <h3 className="mt-1 font-display text-2xl font-bold text-royal">
                 الأنواع الخمسة الواردة في الفصل الأول
               </h3>
-              <div className="my-4 h-[1px] w-20 bg-hairline" />
+              <div className="my-4 h-[1px] w-20 bg-sage" />
             </div>
             <div className="grid grid-cols-1 gap-3 flex-1 content-center">
               {(slide.secondaryPoints ?? []).map((kind, i) => (
                 <div
                   key={kind}
-                  className="anim-card flex items-center justify-between border border-softgray bg-ivory px-5 py-4"
+                  className="anim-card flex items-center justify-between border border-hairline bg-white px-5 py-4"
                 >
                   <div className="flex items-center gap-4">
-                    <span className="tabular-nums font-display text-lg font-bold text-bronze">
+                    <span className="tabular-nums font-display text-lg font-bold text-gold">
                       0{i + 1}
                     </span>
                     <span className="font-display text-base font-bold text-charcoal">{kind}</span>
                   </div>
-                  <span className="text-xs text-teal font-medium">تصنيف وقفي معتمد</span>
+                  <span className="text-xs font-semibold text-emerald">تصنيف وقفي معتمد</span>
                 </div>
               ))}
             </div>
@@ -945,25 +954,28 @@ function renderSlideBody({
         </div>
       );
 
-    // 08 — 6 PARTIES OF THE WAQF SYSTEM
+    // 08 — 6 PARTIES OF THE WAQF SYSTEM (Sage Feature Header + Architectural Diagram)
     case 8:
       return (
         <div className="flex h-full flex-col justify-between gap-4">
-          <div className="flex items-end justify-between">
+          <div className="flex items-end justify-between border-b border-hairline pb-3">
             <div>
               <h2 className="anim-mask font-display text-[32px] font-bold text-emerald">
                 {slide.title}
               </h2>
               <p className="anim-item text-sm text-muted">{slide.subtitle}</p>
             </div>
+            <span className="border border-sage bg-sage-tint px-3.5 py-1.5 text-xs font-semibold text-royal">
+              6 أطراف متكاملة
+            </span>
           </div>
-          <div className="flex-1 border border-hairline bg-white p-6">
+          <div className="flex-1 border border-sage/75 bg-white p-6">
             <ConceptualDiagram kind="waqf-parties" reducedMotion={reducedMotion} />
           </div>
         </div>
       );
 
-    // 09 — SUPPORTING CONCEPTS & TECHNOLOGIES
+    // 09 — SUPPORTING CONCEPTS & TECHNOLOGIES (6-Card Bento Grid + Animated Line Icons)
     case 9:
       return (
         <div className="flex h-full flex-col justify-between gap-4">
@@ -983,11 +995,15 @@ function renderSlideBody({
               return (
                 <div
                   key={idx}
-                  className="anim-card flex flex-col justify-between border border-hairline bg-white p-5"
+                  className={`anim-card flex flex-col justify-between border p-5 ${
+                    idx % 2 === 1
+                      ? 'border-sage/75 bg-sage-tint'
+                      : 'border-hairline bg-white'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="font-display text-base font-bold text-bronze">
+                      <span className="font-display text-base font-bold text-gold">
                         {code?.trim()}
                       </span>
                       <h3 className="mt-0.5 font-display text-sm font-bold text-emerald">
@@ -1002,13 +1018,13 @@ function renderSlideBody({
             })}
           </div>
 
-          <div className="anim-item border border-teal/40 bg-emerald px-5 py-2.5 text-xs font-semibold text-ivory">
+          <div className="anim-item border border-gold/60 bg-royal px-5 py-2.5 text-xs font-semibold text-pearl">
             {slide.quoteOrCallout}
           </div>
         </div>
       );
 
-    // 10 — PREVIOUS STUDIES
+    // 10 — PREVIOUS STUDIES (3-Column Exhibition Gallery)
     case 10:
       return (
         <div className="flex h-full flex-col justify-between gap-4">
@@ -1019,7 +1035,7 @@ function renderSlideBody({
               </h2>
               <p className="anim-item text-sm text-muted">{slide.subtitle}</p>
             </div>
-            <p className="anim-item max-w-md border border-hairline bg-white px-4 py-2 text-[11px] text-muted">
+            <p className="anim-item max-w-md border border-sage bg-sage-tint px-4 py-2 text-[11px] font-medium text-royal">
               {slide.quoteOrCallout}
             </p>
           </div>
@@ -1034,12 +1050,13 @@ function renderSlideBody({
                   <PlaceholderFrame
                     slotId={study.slotId}
                     objectFit="contain"
+                    variant={idx === 1 ? 'sage' : 'light'}
                     reducedMotion={reducedMotion}
                     className="h-full w-full"
                   />
                 </div>
-                <div className="mt-3 flex-1 space-y-2 border-t border-softgray pt-3">
-                  <span className="tabular-nums text-[11px] font-bold text-bronze">
+                <div className="mt-3 flex-1 space-y-2 border-t border-hairline pt-3">
+                  <span className="tabular-nums text-[11px] font-bold text-gold">
                     الدراسة 0{idx + 1}
                   </span>
                   <h3 className="font-display text-sm font-bold leading-snug text-emerald">
@@ -1049,7 +1066,7 @@ function renderSlideBody({
                     <strong className="text-charcoal">الفكرة:</strong> {study.idea}
                   </p>
                   <p className="text-xs leading-relaxed text-muted">
-                    <strong className="text-teal">الاستفادة:</strong> {study.benefit}
+                    <strong className="text-emerald">الاستفادة:</strong> {study.benefit}
                   </p>
                 </div>
               </div>
@@ -1071,22 +1088,51 @@ function renderSlideBody({
           <div className="grid grid-cols-3 gap-5 flex-1">
             {slide.points.map((pt, i) => {
               const [title, detail] = pt.split(':');
+              const isCenter = i === 1;
               return (
                 <div
                   key={i}
-                  className="anim-card flex flex-col justify-between border border-hairline bg-white p-6"
+                  className={`anim-card flex flex-col justify-between border p-6 ${
+                    isCenter
+                      ? 'border-gold bg-royal text-pearl shadow-sm'
+                      : 'border-hairline bg-white text-charcoal'
+                  }`}
                 >
                   <div>
-                    <span className="tabular-nums font-display text-xs font-bold text-bronze">
+                    <span
+                      className={`tabular-nums font-display text-xs font-bold ${
+                        isCenter ? 'text-gold-soft' : 'text-gold'
+                      }`}
+                    >
                       محور 0{i + 1}
                     </span>
-                    <h3 className="mt-2 font-display text-lg font-bold text-emerald">
+                    <h3
+                      className={`mt-2 font-display text-lg font-bold ${
+                        isCenter ? 'text-pearl' : 'text-emerald'
+                      }`}
+                    >
                       {title}
                     </h3>
-                    <div className="my-3 h-[1px] w-12 bg-bronze/55" />
-                    <p className="text-sm leading-relaxed text-muted">{detail}</p>
+                    <div
+                      className={`my-3 h-[1px] w-12 ${
+                        isCenter ? 'bg-gold' : 'bg-gold/65'
+                      }`}
+                    />
+                    <p
+                      className={`text-sm leading-relaxed ${
+                        isCenter ? 'text-pearl/85' : 'text-muted'
+                      }`}
+                    >
+                      {detail}
+                    </p>
                   </div>
-                  <span className="text-[11px] text-teal font-medium">تكامل مستهدف في التصور</span>
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      isCenter ? 'text-gold-soft' : 'text-emerald'
+                    }`}
+                  >
+                    تكامل مستهدف في التصور
+                  </span>
                 </div>
               );
             })}
@@ -1094,7 +1140,7 @@ function renderSlideBody({
         </div>
       );
 
-    // 12 — WHY A PRELIMINARY STUDY? (Emerald Split Decision Step)
+    // 12 — WHY A PRELIMINARY STUDY? (Split Field Context + Decision Ladder)
     case 12:
       return (
         <div className="grid h-full grid-cols-12 gap-8 items-stretch">
@@ -1104,6 +1150,7 @@ function renderSlideBody({
               cinematicPan
               sharedLayoutId="shared-ibb-context"
               reducedMotion={reducedMotion}
+              variant="sage"
               className="anim-parallax h-full w-full"
               caption="الواقع الميداني والمؤسسي كنقطة انطلاق للدراسة التمهيدية"
             />
@@ -1123,30 +1170,32 @@ function renderSlideBody({
                     key={i}
                     className={`anim-card flex items-center justify-between border px-6 py-4 ${
                       isLast
-                        ? 'border-bronze bg-emerald text-ivory'
+                        ? 'border-gold bg-royal text-pearl'
+                        : i % 2 === 1
+                        ? 'border-sage bg-sage-tint text-charcoal'
                         : 'border-hairline bg-white text-charcoal'
                     }`}
                   >
                     <div className="flex items-center gap-4">
                       <span
                         className={`tabular-nums font-display text-xl font-bold ${
-                          isLast ? 'text-bronze-soft' : 'text-bronze'
+                          isLast ? 'text-gold-soft' : 'text-gold'
                         }`}
                       >
                         0{i + 1}
                       </span>
                       <span
                         className={`font-display text-base font-bold ${
-                          isLast ? 'text-ivory' : 'text-charcoal'
+                          isLast ? 'text-pearl' : 'text-charcoal'
                         }`}
                       >
                         {pt}
                       </span>
                     </div>
                     {!isLast ? (
-                      <span className="text-xs text-teal font-medium">يمهّد إلى ↓</span>
+                      <span className="text-xs font-semibold text-emerald">يمهّد إلى ↓</span>
                     ) : (
-                      <span className="text-xs font-semibold text-bronze-soft">قرار المشروع</span>
+                      <span className="text-xs font-semibold text-gold-soft">قرار المشروع</span>
                     )}
                   </div>
                 );
@@ -1164,13 +1213,15 @@ function renderSlideBody({
             <h2 className="anim-mask font-display text-[32px] font-bold leading-snug text-emerald">
               {slide.title}
             </h2>
-            <div className="anim-line h-[2px] w-24 bg-bronze" />
+            <div className="anim-line h-[2px] w-24 bg-gold" />
             <p className="anim-item text-sm leading-relaxed text-muted">{slide.summary}</p>
             <div className="space-y-2.5">
               {slide.points.map((pt, i) => (
                 <div
                   key={i}
-                  className="anim-card border border-hairline bg-white p-4 text-xs leading-relaxed text-charcoal"
+                  className={`anim-card border p-4 text-xs leading-relaxed text-charcoal ${
+                    i === 0 ? 'border-sage bg-sage-tint font-medium' : 'border-hairline bg-white'
+                  }`}
                 >
                   {pt}
                 </div>
@@ -1201,44 +1252,46 @@ function renderSlideBody({
                 key={i}
                 className={`anim-card flex flex-col justify-between border p-6 ${
                   i === 0
-                    ? 'border-bronze bg-emerald text-ivory shadow-sm'
+                    ? 'border-gold bg-royal text-pearl shadow-sm'
+                    : i === 1
+                    ? 'border-sage bg-sage-tint text-charcoal'
                     : 'border-hairline bg-white text-charcoal'
                 }`}
               >
                 <div>
                   <span
                     className={`tabular-nums font-display text-3xl font-bold ${
-                      i === 0 ? 'text-bronze-soft' : 'text-bronze'
+                      i === 0 ? 'text-gold-soft' : 'text-gold'
                     }`}
                   >
                     0{i + 1}
                   </span>
                   <div
                     className={`my-4 h-[1px] w-full ${
-                      i === 0 ? 'bg-ivory/20' : 'bg-softgray'
+                      i === 0 ? 'bg-pearl/20' : 'bg-hairline'
                     }`}
                   />
                   <h3
                     className={`font-display text-lg font-bold leading-snug ${
-                      i === 0 ? 'text-ivory' : 'text-emerald'
+                      i === 0 ? 'text-pearl' : 'text-emerald'
                     }`}
                   >
                     {pt}
                   </h3>
                 </div>
-                <span className={`text-xs ${i === 0 ? 'text-bronze-soft' : 'text-muted'}`}>
+                <span className={`text-xs ${i === 0 ? 'text-gold-soft' : 'text-muted'}`}>
                   {i === 0 ? 'المرحلة قيد المناقشة الأولية' : 'مرحلة منهجية لاحقة'}
                 </span>
               </div>
             ))}
           </div>
-          <div className="anim-item border border-teal/40 bg-white px-5 py-3 text-sm font-semibold text-emerald">
+          <div className="anim-item border border-sage bg-white px-5 py-3 text-sm font-semibold text-emerald">
             {slide.quoteOrCallout}
           </div>
         </div>
       );
 
-    // 15 — PROJECT SIGNIFICANCE (Emerald Split: White Theoretical vs Deep Emerald Applied)
+    // 15 — PROJECT SIGNIFICANCE (Pearl/Sage Theoretical vs Royal Emerald Applied)
     case 15:
       return (
         <div className="flex h-full flex-col justify-between gap-5">
@@ -1249,42 +1302,42 @@ function renderSlideBody({
             <p className="anim-item mt-1 text-sm text-muted">{slide.summary}</p>
           </div>
           <div className="grid grid-cols-12 gap-8 flex-1 items-stretch">
-            <div className="col-span-5 flex flex-col justify-between border border-hairline bg-white p-7">
+            <div className="col-span-5 flex flex-col justify-between border border-sage bg-sage-tint p-7">
               <div>
-                <span className="text-xs font-semibold text-bronze">الشق الأول</span>
-                <h3 className="mt-1 font-display text-2xl font-bold text-emerald">
+                <span className="text-xs font-bold text-gold">الشق الأول</span>
+                <h3 className="mt-1 font-display text-2xl font-bold text-royal">
                   الأهمية النظرية
                 </h3>
-                <div className="my-4 h-[1.5px] w-16 bg-bronze" />
+                <div className="my-4 h-[1.5px] w-16 bg-gold" />
               </div>
               <div className="space-y-4 my-auto">
                 {slide.points.map((pt, i) => (
-                  <div key={i} className="anim-card border border-softgray bg-ivory p-4">
-                    <span className="tabular-nums text-xs font-bold text-bronze">0{i + 1}</span>
+                  <div key={i} className="anim-card border border-hairline bg-white p-4">
+                    <span className="tabular-nums text-xs font-bold text-gold">0{i + 1}</span>
                     <p className="mt-1 font-display text-base font-semibold text-charcoal">{pt}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="col-span-7 flex flex-col justify-between border border-bronze bg-emerald p-7 text-ivory shadow-sm">
+            <div className="col-span-7 flex flex-col justify-between border border-gold bg-royal p-7 text-pearl shadow-sm">
               <div>
-                <span className="text-xs font-semibold text-bronze-soft">الشق الثاني</span>
-                <h3 className="mt-1 font-display text-2xl font-bold text-ivory">
+                <span className="text-xs font-semibold text-gold-soft">الشق الثاني</span>
+                <h3 className="mt-1 font-display text-2xl font-bold text-pearl">
                   الأهمية التطبيقية
                 </h3>
-                <div className="my-4 h-[1.5px] w-16 bg-bronze" />
+                <div className="my-4 h-[1.5px] w-16 bg-gold" />
               </div>
               <div className="grid grid-cols-2 gap-4 my-auto">
                 {(slide.secondaryPoints ?? []).map((pt, i) => (
                   <div
                     key={i}
-                    className="anim-card border border-teal bg-emerald-elevated p-5"
+                    className="anim-card border border-emerald bg-royal-elevated p-5"
                   >
-                    <span className="tabular-nums text-xs font-bold text-bronze-soft">
+                    <span className="tabular-nums text-xs font-bold text-gold-soft">
                       0{i + 1}
                     </span>
-                    <p className="mt-2 font-display text-base font-semibold text-ivory">{pt}</p>
+                    <p className="mt-2 font-display text-base font-semibold text-pearl">{pt}</p>
                   </div>
                 ))}
               </div>
@@ -1293,17 +1346,17 @@ function renderSlideBody({
         </div>
       );
 
-    // 16 — PLATFORM OBJECTIVES (Emerald Split Goal Card + 4 Axes + GIS Photo)
+    // 16 — PLATFORM OBJECTIVES (Royal Emerald Goal Header + 4 Axes + GIS Parcel Map)
     case 16:
       return (
         <div className="grid h-full grid-cols-12 gap-8 items-stretch">
           <div className="col-span-7 flex flex-col justify-between gap-4">
-            <div className="border border-bronze bg-emerald p-5 text-ivory">
-              <span className="text-xs font-semibold text-bronze-soft">الهدف الرئيسي</span>
-              <h2 className="anim-mask mt-1 font-display text-[28px] font-bold text-ivory">
+            <div className="border border-gold bg-royal p-5 text-pearl">
+              <span className="text-xs font-semibold text-gold-soft">الهدف الرئيسي</span>
+              <h2 className="anim-mask mt-1 font-display text-[28px] font-bold text-pearl">
                 {slide.title}
               </h2>
-              <p className="anim-item mt-2 text-sm leading-relaxed text-ivory/85">
+              <p className="anim-item mt-2 text-sm leading-relaxed text-pearl/85">
                 {slide.summary}
               </p>
             </div>
@@ -1311,9 +1364,13 @@ function renderSlideBody({
               {slide.points.map((pt, i) => (
                 <div
                   key={i}
-                  className="anim-card flex flex-col justify-between border border-hairline bg-white p-5"
+                  className={`anim-card flex flex-col justify-between border p-5 ${
+                    i % 2 === 1
+                      ? 'border-sage bg-sage-tint'
+                      : 'border-hairline bg-white'
+                  }`}
                 >
-                  <span className="tabular-nums font-display text-xl font-bold text-bronze">
+                  <span className="tabular-nums font-display text-xl font-bold text-gold">
                     0{i + 1}
                   </span>
                   <p className="mt-3 font-display text-base font-semibold leading-relaxed text-emerald">
@@ -1329,6 +1386,7 @@ function renderSlideBody({
               cinematicPan
               sharedLayoutId="shared-gis-map"
               reducedMotion={reducedMotion}
+              variant="sage"
               className="anim-parallax h-full w-full"
               caption="ترابط الحصر المكاني GIS مع الأهداف الاستراتيجية"
             />
@@ -1355,10 +1413,15 @@ function renderSlideBody({
             {slide.points.map((pt, i) => {
               const [heading, desc] = pt.split(':');
               return (
-                <div key={i} className="anim-card border border-hairline bg-white p-6">
+                <div
+                  key={i}
+                  className={`anim-card border p-6 ${
+                    i === 0 ? 'border-sage bg-sage-tint' : 'border-hairline bg-white'
+                  }`}
+                >
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-lg font-bold text-emerald">{heading}</h3>
-                    <span className="tabular-nums text-xs font-bold text-bronze">0{i + 1}</span>
+                    <span className="tabular-nums text-xs font-bold text-gold">0{i + 1}</span>
                   </div>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{desc}</p>
                 </div>
@@ -1368,24 +1431,24 @@ function renderSlideBody({
         </div>
       );
 
-    // 18 — INTRO TO SYSTEM ANALYSIS (Emerald Hero Pivot into Chapter 3)
+    // 18 — INTRO TO SYSTEM ANALYSIS (Royal Emerald Hero Pivot into Chapter 3)
     case 18:
       return (
         <div className="flex h-full flex-col justify-between gap-6">
           <div className="max-w-4xl space-y-2">
-            <h2 className="anim-mask font-display text-[36px] font-bold text-ivory">
+            <h2 className="anim-mask font-display text-[36px] font-bold text-pearl">
               {slide.title}
             </h2>
-            <p className="anim-item text-base leading-relaxed text-ivory/85">{slide.summary}</p>
+            <p className="anim-item text-base leading-relaxed text-pearl/85">{slide.summary}</p>
           </div>
-          <div className="flex-1 border border-teal bg-emerald-elevated p-8 flex items-center">
+          <div className="flex-1 border border-emerald bg-royal-elevated p-8 flex items-center">
             <ConceptualDiagram
               kind="analysis-funnel"
               reducedMotion={reducedMotion}
-              darkSurface={isHeroEmerald}
+              darkSurface={isRoyalHero}
             />
           </div>
-          <p className="anim-item text-xs text-bronze-soft">{slide.subtitle}</p>
+          <p className="anim-item text-xs text-gold-soft">{slide.subtitle}</p>
         </div>
       );
 
@@ -1408,13 +1471,17 @@ function renderSlideBody({
                 return (
                   <div
                     key={i}
-                    className="anim-card flex flex-col justify-between border border-hairline bg-white p-5"
+                    className={`anim-card flex flex-col justify-between border p-5 ${
+                      i === 1 || i === 2
+                        ? 'border-sage bg-sage-tint'
+                        : 'border-hairline bg-white'
+                    }`}
                   >
                     <div className="flex items-center justify-between">
-                      <div className="anim-icon flex h-10 w-10 items-center justify-center border border-teal/35 bg-ivory text-emerald">
+                      <div className="anim-icon flex h-10 w-10 items-center justify-center border border-emerald/35 bg-pearl text-emerald">
                         <Icon className="h-5 w-5" strokeWidth={1.6} />
                       </div>
-                      <span className="tabular-nums text-xs font-bold text-bronze">0{i + 1}</span>
+                      <span className="tabular-nums text-xs font-bold text-gold">0{i + 1}</span>
                     </div>
                     <div className="mt-3">
                       <h3 className="font-display text-lg font-bold text-emerald">{method}</h3>
@@ -1436,6 +1503,7 @@ function renderSlideBody({
                 slotId="doc-basira"
                 sharedLayoutId="shared-basira-doc"
                 reducedMotion={reducedMotion}
+                variant="sage"
                 className="anim-parallax h-full w-full"
                 caption="التحليل المستندي والوثائقي"
               />
@@ -1445,7 +1513,7 @@ function renderSlideBody({
       );
     }
 
-    // 20 — WHAT DID WE INVESTIGATE?
+    // 20 — WHAT DID WE INVESTIGATE? (4 Editorial Diagnostic Columns)
     case 20:
       return (
         <div className="flex h-full flex-col justify-between gap-6">
@@ -1461,18 +1529,22 @@ function renderSlideBody({
             {slide.points.map((pt, i) => (
               <div
                 key={i}
-                className="anim-card flex flex-col justify-between border border-hairline bg-white p-6"
+                className={`anim-card flex flex-col justify-between border p-6 ${
+                  i === 0 || i === 2
+                    ? 'border-sage bg-sage-tint'
+                    : 'border-hairline bg-white'
+                }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="tabular-nums font-display text-2xl font-bold text-bronze">
+                  <span className="tabular-nums font-display text-2xl font-bold text-gold">
                     0{i + 1}
                   </span>
-                  <span className="h-[1px] w-10 bg-softgray" />
+                  <span className="h-[1px] w-10 bg-sage" />
                 </div>
-                <h3 className="mt-4 font-display text-lg font-bold leading-snug text-emerald">
+                <h3 className="mt-4 font-display text-lg font-bold leading-snug text-royal">
                   {pt}
                 </h3>
-                <span className="mt-4 text-[11px] text-teal font-medium">
+                <span className="mt-4 text-[11px] font-semibold text-emerald">
                   محور جمع وتحليل المعلومات
                 </span>
               </div>
@@ -1500,20 +1572,20 @@ function renderSlideBody({
                     key={i}
                     className={`anim-card flex items-center gap-4 border px-5 py-4 ${
                       isSummarySpan
-                        ? 'col-span-2 border-bronze bg-emerald text-ivory'
+                        ? 'col-span-2 border-gold bg-royal text-pearl'
                         : 'border-hairline bg-white text-charcoal'
                     }`}
                   >
                     <span
                       className={`tabular-nums font-display text-sm font-bold ${
-                        isSummarySpan ? 'text-bronze-soft' : 'text-bronze'
+                        isSummarySpan ? 'text-gold-soft' : 'text-gold'
                       }`}
                     >
                       FR-0{i + 1}
                     </span>
                     <p
                       className={`font-display text-base font-semibold ${
-                        isSummarySpan ? 'text-ivory' : 'text-charcoal'
+                        isSummarySpan ? 'text-pearl' : 'text-charcoal'
                       }`}
                     >
                       {pt}
@@ -1528,6 +1600,7 @@ function renderSlideBody({
               slotId="doc-contract-sample"
               sharedLayoutId="shared-contract-doc"
               reducedMotion={reducedMotion}
+              variant="sage"
               className="anim-parallax h-full w-full"
               caption="ربط الوظائف بواقع العقود والمعاملات"
             />
@@ -1549,16 +1622,18 @@ function renderSlideBody({
             {slide.points.map((pt, i) => (
               <div
                 key={i}
-                className="anim-card flex flex-col justify-between border border-hairline bg-white p-6"
+                className={`anim-card flex flex-col justify-between border p-6 ${
+                  i % 2 === 1 ? 'border-sage bg-sage-tint' : 'border-hairline bg-white'
+                }`}
               >
-                <div className="flex items-baseline justify-between border-b border-softgray pb-3">
-                  <span className="tabular-nums font-display text-2xl font-bold text-bronze">
+                <div className="flex items-baseline justify-between border-b border-hairline pb-3">
+                  <span className="tabular-nums font-display text-2xl font-bold text-gold">
                     0{i + 1}
                   </span>
-                  <span className="text-[11px] font-semibold text-teal">NFR</span>
+                  <span className="text-[11px] font-semibold text-emerald">NFR</span>
                 </div>
-                <h3 className="my-auto py-3 font-display text-xl font-bold text-emerald">{pt}</h3>
-                <div className="h-[2px] w-10 bg-bronze/60" />
+                <h3 className="my-auto py-3 font-display text-xl font-bold text-royal">{pt}</h3>
+                <div className="h-[2px] w-10 bg-gold" />
               </div>
             ))}
           </div>
@@ -1581,10 +1656,12 @@ function renderSlideBody({
               return (
                 <div
                   key={i}
-                  className="anim-card grid grid-cols-12 items-center gap-6 border border-hairline bg-white px-6 py-4"
+                  className={`anim-card grid grid-cols-12 items-center gap-6 border px-6 py-4 ${
+                    i % 2 === 1 ? 'border-sage bg-sage-tint' : 'border-hairline bg-white'
+                  }`}
                 >
-                  <div className="col-span-4 flex items-center gap-4 border-l border-softgray pl-4">
-                    <span className="tabular-nums font-display text-lg font-bold text-bronze">
+                  <div className="col-span-4 flex items-center gap-4 border-l border-hairline pl-4">
+                    <span className="tabular-nums font-display text-lg font-bold text-gold">
                       0{i + 1}
                     </span>
                     <h3 className="font-display text-base font-bold text-emerald">{role}</h3>
@@ -1597,7 +1674,7 @@ function renderSlideBody({
         </div>
       );
 
-    // 24 — USER-PLATFORM RELATIONSHIP (Emerald Split Callout + Analytical Diagram)
+    // 24 — USER-PLATFORM RELATIONSHIP (Royal Emerald Banner + Analytical Diagram)
     case 24:
       return (
         <div className="flex h-full flex-col justify-between gap-4">
@@ -1608,45 +1685,45 @@ function renderSlideBody({
               </h2>
               <p className="anim-item text-sm text-muted">{slide.subtitle}</p>
             </div>
-            <p className="anim-item border border-bronze bg-emerald px-4 py-2 text-xs font-medium text-ivory">
+            <p className="anim-item border border-gold bg-royal px-4 py-2 text-xs font-semibold text-pearl">
               {slide.quoteOrCallout}
             </p>
           </div>
-          <div className="flex-1 border border-hairline bg-white p-5">
+          <div className="flex-1 border border-sage/75 bg-white p-5">
             <ConceptualDiagram kind="user-platform-interaction" reducedMotion={reducedMotion} />
           </div>
         </div>
       );
 
-    // 25 — GENERAL CONCEPTUAL ARCHITECTURE (Emerald Hero Centerpiece of Section 5)
+    // 25 — GENERAL CONCEPTUAL ARCHITECTURE (Royal Emerald Hero Scene)
     case 25:
       return (
         <div className="grid h-full grid-cols-12 gap-7 items-stretch">
           <div className="col-span-4 flex flex-col justify-between">
             <div className="space-y-3">
-              <h2 className="anim-mask font-display text-[32px] font-bold leading-snug text-ivory">
+              <h2 className="anim-mask font-display text-[32px] font-bold leading-snug text-pearl">
                 {slide.title}
               </h2>
-              <p className="anim-item text-sm leading-relaxed text-ivory/80">{slide.summary}</p>
+              <p className="anim-item text-sm leading-relaxed text-pearl/85">{slide.summary}</p>
             </div>
             <PlaceholderFrame
               slotId="photo-gis-location"
               cinematicPan
               sharedLayoutId="shared-gis-map"
               reducedMotion={reducedMotion}
-              variant={isHeroEmerald ? 'emerald' : 'light'}
+              variant={isRoyalHero ? 'emerald' : 'light'}
               className="anim-parallax h-[220px] w-full"
               caption="المكون المكاني ضمن البنية المفاهيمية"
             />
-            <p className="anim-item border border-bronze/70 bg-emerald-deep p-3.5 text-xs leading-relaxed text-bronze-soft">
+            <p className="anim-item border border-gold/70 bg-royal-elevated p-3.5 text-xs leading-relaxed text-gold-soft">
               {slide.quoteOrCallout}
             </p>
           </div>
-          <div className="col-span-8 border border-teal bg-emerald-elevated p-6 flex items-center">
+          <div className="col-span-8 border border-emerald bg-royal-elevated p-6 flex items-center">
             <ConceptualDiagram
               kind="conceptual-platform-map"
               reducedMotion={reducedMotion}
-              darkSurface={isHeroEmerald}
+              darkSurface={isRoyalHero}
             />
           </div>
         </div>
@@ -1679,7 +1756,7 @@ function renderSlideBody({
               </h2>
               <p className="anim-item mt-1 text-sm text-muted">{slide.summary}</p>
             </div>
-            <p className="anim-item border border-bronze/55 bg-white px-4 py-2 text-xs text-teal font-medium">
+            <p className="anim-item border border-gold/65 bg-white px-4 py-2 text-xs font-semibold text-emerald">
               {slide.quoteOrCallout}
             </p>
           </div>
@@ -1690,9 +1767,30 @@ function renderSlideBody({
             {slide.points.map((pt, i) => {
               const [head, desc] = pt.split(':');
               return (
-                <div key={i} className="anim-card border border-hairline bg-white p-4">
-                  <span className="font-display text-sm font-bold text-emerald">{head}</span>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">{desc}</p>
+                <div
+                  key={i}
+                  className={`anim-card border p-4 ${
+                    i === 3
+                      ? 'border-gold bg-royal text-pearl'
+                      : i === 2
+                      ? 'border-sage bg-sage-tint'
+                      : 'border-hairline bg-white'
+                  }`}
+                >
+                  <span
+                    className={`font-display text-sm font-bold ${
+                      i === 3 ? 'text-gold-soft' : 'text-emerald'
+                    }`}
+                  >
+                    {head}
+                  </span>
+                  <p
+                    className={`mt-1 text-xs leading-relaxed ${
+                      i === 3 ? 'text-pearl/85' : 'text-muted'
+                    }`}
+                  >
+                    {desc}
+                  </p>
                 </div>
               );
             })}
@@ -1700,7 +1798,7 @@ function renderSlideBody({
         </div>
       );
 
-    // 28 — ANALYTICAL DATA FLOW EXAMPLE (Emerald Split Banner + Hypothetical Property DFD)
+    // 28 — ANALYTICAL DATA FLOW EXAMPLE (Sage Accent + Hypothetical DFD + 4 Linked Assets)
     case 28:
       return (
         <div className="flex h-full flex-col justify-between gap-4">
@@ -1711,12 +1809,12 @@ function renderSlideBody({
               </h2>
               <p className="anim-item text-sm text-muted">{slide.summary}</p>
             </div>
-            <p className="anim-item border border-bronze bg-emerald px-4 py-2 text-xs font-semibold text-ivory">
+            <p className="anim-item border border-gold bg-royal px-4 py-2 text-xs font-semibold text-pearl">
               {slide.quoteOrCallout}
             </p>
           </div>
 
-          <div className="h-[325px] border border-hairline bg-white p-4">
+          <div className="h-[325px] border border-sage/75 bg-white p-4">
             <ConceptualDiagram kind="hypothetical-dfd" reducedMotion={reducedMotion} />
           </div>
 
@@ -1733,6 +1831,7 @@ function renderSlideBody({
               compact
               sharedLayoutId="shared-waqf-doc"
               reducedMotion={reducedMotion}
+              variant="sage"
               className="anim-parallax h-full w-full"
             />
             <PlaceholderFrame
@@ -1746,6 +1845,7 @@ function renderSlideBody({
               slotId="doc-receipt-voucher"
               compact
               reducedMotion={reducedMotion}
+              variant="sage"
               className="anim-parallax h-full w-full"
             />
           </div>
@@ -1771,12 +1871,28 @@ function renderSlideBody({
               return (
                 <div
                   key={i}
-                  className="anim-card flex flex-col justify-between border border-hairline bg-white p-5"
+                  className={`anim-card flex flex-col justify-between border p-5 ${
+                    i === 2
+                      ? 'border-gold bg-royal text-pearl'
+                      : i === 1
+                      ? 'border-sage bg-sage-tint text-charcoal'
+                      : 'border-hairline bg-white text-charcoal'
+                  }`}
                 >
-                  <span className="font-display text-sm font-bold text-bronze">
+                  <span
+                    className={`font-display text-sm font-bold ${
+                      i === 2 ? 'text-gold-soft' : 'text-gold'
+                    }`}
+                  >
                     {ch?.trim()}
                   </span>
-                  <p className="mt-2 text-sm leading-relaxed text-charcoal">{desc?.trim()}</p>
+                  <p
+                    className={`mt-2 text-sm leading-relaxed ${
+                      i === 2 ? 'text-pearl/90' : 'text-charcoal'
+                    }`}
+                  >
+                    {desc?.trim()}
+                  </p>
                 </div>
               );
             })}
@@ -1784,12 +1900,12 @@ function renderSlideBody({
         </div>
       );
 
-    // 30 — GRAND EMERALD CONCLUSION & Q&A
+    // 30 — GRAND ROYAL EMERALD CONCLUSION & Q&A
     case 30:
     default:
       return (
         <div className="flex h-full flex-col justify-between">
-          <div className="anim-item flex items-center justify-between border-b border-ivory/15 pb-4">
+          <div className="anim-item flex items-center justify-between border-b border-pearl/15 pb-4">
             <div className="flex items-center gap-4">
               <PlaceholderFrame
                 slotId="logo-university"
@@ -1810,41 +1926,41 @@ function renderSlideBody({
                 className="h-14 w-14"
               />
             </div>
-            <div className="text-left text-xs text-ivory/75">
-              <p className="font-display font-semibold text-ivory">{team.university}</p>
-              <p className="text-bronze-soft tabular-nums">{team.academicYear}</p>
+            <div className="text-left text-xs text-pearl/80">
+              <p className="font-display font-semibold text-pearl">{team.university}</p>
+              <p className="text-gold-soft tabular-nums">{team.academicYear}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-12 items-center gap-8 py-4 flex-1">
             <div className="col-span-6 space-y-5">
-              <p className="anim-item text-sm font-semibold text-bronze-soft">{slide.kicker}</p>
-              <h2 className="anim-mask font-display text-[38px] font-bold leading-snug text-ivory">
+              <p className="anim-item text-sm font-semibold text-gold-soft">{slide.kicker}</p>
+              <h2 className="anim-mask font-display text-[38px] font-bold leading-snug text-pearl">
                 {slide.title}
               </h2>
-              <div className="anim-line bronze-line-sweep h-[2px] w-28 bg-bronze" />
-              <p className="anim-item text-base leading-relaxed text-ivory/85">{slide.summary}</p>
-              <div className="anim-card border border-bronze bg-emerald-deep p-5 space-y-3">
-                <p className="font-display text-xl font-bold text-ivory">
+              <div className="anim-line gold-line-sweep h-[2px] w-28 bg-gold" />
+              <p className="anim-item text-base leading-relaxed text-pearl/90">{slide.summary}</p>
+              <div className="anim-card border border-gold bg-royal-elevated p-5 space-y-3">
+                <p className="font-display text-xl font-bold text-pearl">
                   {slide.quoteOrCallout}
                 </p>
-                <div className="h-[1px] w-16 bg-bronze/45" />
-                <p className="font-display text-base font-semibold text-bronze-soft">
+                <div className="h-[1px] w-16 bg-gold/50" />
+                <p className="font-display text-base font-semibold text-gold-soft">
                   شكراً لحسن استماعكم · المناقشة والأسئلة
                 </p>
               </div>
             </div>
 
-            <div className="col-span-6 h-[390px] border border-teal bg-emerald-elevated p-4 flex items-center justify-center">
+            <div className="col-span-6 h-[390px] border border-emerald bg-royal-elevated p-4 flex items-center justify-center">
               <ConceptualDiagram
                 kind="closing-convergence"
                 reducedMotion={reducedMotion}
-                darkSurface={isHeroEmerald}
+                darkSurface={isRoyalHero}
               />
             </div>
           </div>
 
-          <div className="anim-item flex items-center justify-between border-t border-ivory/15 pt-3 text-xs text-ivory/70">
+          <div className="anim-item flex items-center justify-between border-t border-pearl/15 pt-3 text-xs text-pearl/75">
             <span>إشراف: {team.supervisorName}</span>
             <span>نهاية العرض التقديمي (30 / 30) · المناقشة الأولية</span>
           </div>
@@ -1862,8 +1978,8 @@ const TechMiniDiagram: React.FC<{ index: number }> = ({ index }) => {
         width="44"
         height="44"
         rx="4"
-        fill={EMERALD_TOKENS.ivory}
-        stroke={EMERALD_TOKENS.borderSubtle}
+        fill={EMERALD_TOKENS.pearlWhite}
+        stroke={EMERALD_TOKENS.hairline}
         strokeWidth="1.2"
       />
       {index === 0 && (
@@ -1874,10 +1990,10 @@ const TechMiniDiagram: React.FC<{ index: number }> = ({ index }) => {
             width="22"
             height="28"
             rx="2"
-            stroke={EMERALD_TOKENS.teal}
-            strokeOpacity="0.6"
+            stroke={EMERALD_TOKENS.emeraldGreen}
+            strokeOpacity="0.65"
           />
-          <line x1="10" y1="22" x2="38" y2="22" stroke={EMERALD_TOKENS.bronze} className="anim-icon-path" />
+          <line x1="10" y1="22" x2="38" y2="22" stroke={EMERALD_TOKENS.champagneGold} className="anim-icon-path" />
           <line x1="17" y1="16" x2="31" y2="16" strokeOpacity="0.65" className="anim-icon-path" />
           <line x1="17" y1="28" x2="29" y2="28" strokeOpacity="0.65" className="anim-icon-path" />
         </g>
@@ -1886,23 +2002,23 @@ const TechMiniDiagram: React.FC<{ index: number }> = ({ index }) => {
         <g stroke="currentColor" strokeWidth="1.6" fill="none">
           <polygon
             points="10,34 18,16 36,20 30,36"
-            stroke={EMERALD_TOKENS.teal}
+            stroke={EMERALD_TOKENS.emeraldGreen}
             strokeOpacity="0.7"
             className="anim-icon-path"
           />
-          <circle cx="24" cy="24" r="4" fill={EMERALD_TOKENS.bronze} stroke="none" />
+          <circle cx="24" cy="24" r="4" fill={EMERALD_TOKENS.champagneGold} stroke="none" />
         </g>
       )}
       {index === 2 && (
         <g stroke="currentColor" strokeWidth="1.5" fill="none">
-          <ellipse cx="24" cy="14" rx="12" ry="4.5" stroke={EMERALD_TOKENS.bronze} className="anim-icon-path" />
+          <ellipse cx="24" cy="14" rx="12" ry="4.5" stroke={EMERALD_TOKENS.champagneGold} className="anim-icon-path" />
           <path
             d="M12 14 v18 c0 2.5 5.4 4.5 12 4.5 s12-2 12-4.5 V14"
-            stroke={EMERALD_TOKENS.teal}
+            stroke={EMERALD_TOKENS.emeraldGreen}
             strokeOpacity="0.75"
             className="anim-icon-path"
           />
-          <circle cx="24" cy="25" r="3" stroke={EMERALD_TOKENS.bronze} />
+          <circle cx="24" cy="25" r="3" stroke={EMERALD_TOKENS.champagneGold} />
         </g>
       )}
       {index === 3 && (
@@ -1911,30 +2027,30 @@ const TechMiniDiagram: React.FC<{ index: number }> = ({ index }) => {
             cx="24"
             cy="24"
             r="14"
-            stroke={EMERALD_TOKENS.teal}
+            stroke={EMERALD_TOKENS.emeraldGreen}
             strokeOpacity="0.55"
             className="anim-icon-path"
           />
           <circle cx="24" cy="24" r="9" className="anim-icon-path" />
-          <circle cx="24" cy="24" r="3.5" fill={EMERALD_TOKENS.bronze} stroke="none" />
+          <circle cx="24" cy="24" r="3.5" fill={EMERALD_TOKENS.champagneGold} stroke="none" />
         </g>
       )}
       {index === 4 && (
         <g stroke="currentColor" strokeWidth="1.6" fill="none">
-          <line x1="12" y1="18" x2="34" y2="18" stroke={EMERALD_TOKENS.bronze} className="anim-icon-path" />
-          <polyline points="29,14 34,18 29,22" stroke={EMERALD_TOKENS.bronze} className="anim-icon-path" />
+          <line x1="12" y1="18" x2="34" y2="18" stroke={EMERALD_TOKENS.champagneGold} className="anim-icon-path" />
+          <polyline points="29,14 34,18 29,22" stroke={EMERALD_TOKENS.champagneGold} className="anim-icon-path" />
           <line
             x1="36"
             y1="30"
             x2="14"
             y2="30"
-            stroke={EMERALD_TOKENS.teal}
+            stroke={EMERALD_TOKENS.emeraldGreen}
             strokeOpacity="0.8"
             className="anim-icon-path"
           />
           <polyline
             points="19,26 14,30 19,34"
-            stroke={EMERALD_TOKENS.teal}
+            stroke={EMERALD_TOKENS.emeraldGreen}
             strokeOpacity="0.8"
             className="anim-icon-path"
           />
@@ -1948,7 +2064,7 @@ const TechMiniDiagram: React.FC<{ index: number }> = ({ index }) => {
           />
           <polyline
             points="19,24 23,28 30,20"
-            stroke={EMERALD_TOKENS.bronze}
+            stroke={EMERALD_TOKENS.champagneGold}
             className="anim-icon-path"
           />
         </g>

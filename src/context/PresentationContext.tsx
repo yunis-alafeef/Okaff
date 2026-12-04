@@ -15,6 +15,11 @@ import {
   DEFAULT_TEAM_METADATA,
 } from '../data/defaultPresentation';
 import {
+  ensureSlideReady,
+  preloadSlideAssets,
+  scheduleIdlePreload,
+} from '../lib/assetPreloader';
+import {
   clearAllStoredAssets,
   clearPresentationOverrides,
   clearPresentationSettings,
@@ -120,9 +125,14 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
-  const transitionLockTimerRef = useRef<number | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+  const transitionSeqRef = useRef<number>(0);
+  const currentIndexRef = useRef<number>(currentSlideIndex);
   const toastTimerRef = useRef<number | null>(null);
+  const persistTimerRef = useRef<number | null>(null);
   const syncChannelRef = useRef<BroadcastChannel | null>(null);
+
+  currentIndexRef.current = currentSlideIndex;
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -132,23 +142,38 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => mq.removeEventListener('change', handler);
   }, []);
 
-  // Load & preload stored assets from IndexedDB
+  // Load stored assets from IndexedDB without blocking first paint
   useEffect(() => {
     let mounted = true;
     getAllStoredAssets().then((loaded) => {
       if (!mounted) return;
       setAssets(loaded);
       setAssetsLoaded(true);
-      // Preload into browser image cache for zero-flicker transitions
-      Object.values(loaded).forEach((item) => {
-        const img = new Image();
-        img.src = item.dataUrl;
-      });
     });
     return () => {
       mounted = false;
     };
   }, []);
+
+  // Eagerly preload & decode current + adjacent slides, then idle-load distant assets
+  useEffect(() => {
+    if (!assetsLoaded) return;
+    const currentNum = currentSlideIndex + 1;
+    void preloadSlideAssets(currentNum, assets, ASSET_SLOTS);
+    if (currentNum + 1 <= DEFAULT_SLIDES.length) {
+      void preloadSlideAssets(currentNum + 1, assets, ASSET_SLOTS);
+    }
+    if (currentNum - 1 >= 1) {
+      void preloadSlideAssets(currentNum - 1, assets, ASSET_SLOTS);
+    }
+    const cancelIdle = scheduleIdlePreload(
+      currentNum,
+      DEFAULT_SLIDES.length,
+      assets,
+      ASSET_SLOTS
+    );
+    return cancelIdle;
+  }, [assets, assetsLoaded, currentSlideIndex]);
 
   // Cross-window BroadcastChannel sync (for standalone Presenter Mode window)
   useEffect(() => {
@@ -180,21 +205,29 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     return () => {
-      if (transitionLockTimerRef.current) {
-        window.clearTimeout(transitionLockTimerRef.current);
+      if (transitionTimerRef.current) {
+        window.clearTimeout(transitionTimerRef.current);
       }
       if (toastTimerRef.current) {
         window.clearTimeout(toastTimerRef.current);
       }
+      if (persistTimerRef.current) {
+        window.clearTimeout(persistTimerRef.current);
+      }
     };
   }, []);
 
-  // Persist last slide and sound preference
+  // Persist last slide and sound preference after transition settles (zero frame-1 I/O)
   useEffect(() => {
-    savePresentationSettings({
-      lastSlideIndex: currentSlideIndex,
-      soundEnabled,
-    });
+    if (persistTimerRef.current) {
+      window.clearTimeout(persistTimerRef.current);
+    }
+    persistTimerRef.current = window.setTimeout(() => {
+      savePresentationSettings({
+        lastSlideIndex: currentSlideIndex,
+        soundEnabled,
+      });
+    }, 240);
   }, [currentSlideIndex, soundEnabled]);
 
   const showToast = useCallback(
@@ -273,51 +306,79 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     [overrides.studies]
   );
 
+  /**
+   * Cancellation-safe, interruptible slide navigation:
+   * - Never drops rapid consecutive clicks
+   * - Ensures target slide decoded images/fonts are ready before firing
+   * - Supersedes previous transition cleanly via transitionSeqRef
+   */
   const goToSlide = useCallback(
     (targetIndex: number) => {
       const clamped = Math.max(0, Math.min(slides.length - 1, targetIndex));
-      if (clamped === currentSlideIndex || isTransitioning) {
+      if (clamped === currentIndexRef.current) {
         return;
       }
-      setDirection(clamped > currentSlideIndex ? 'next' : 'prev');
-      setIsTransitioning(true);
-      setCurrentSlideIndex(clamped);
 
-      if (soundEnabled) {
-        playSubtleTransitionChime();
+      const seq = ++transitionSeqRef.current;
+      const prevIdx = currentIndexRef.current;
+      const nextDir: 'next' | 'prev' = clamped > prevIdx ? 'next' : 'prev';
+
+      if (transitionTimerRef.current) {
+        window.clearTimeout(transitionTimerRef.current);
       }
 
-      syncChannelRef.current?.postMessage({
-        type: 'SLIDE_CHANGE',
-        index: clamped,
-      } satisfies SyncMessage);
+      const commitNavigation = () => {
+        if (transitionSeqRef.current !== seq) return;
+        currentIndexRef.current = clamped;
+        setDirection(nextDir);
+        setIsTransitioning(true);
+        setCurrentSlideIndex(clamped);
 
-      if (transitionLockTimerRef.current) {
-        window.clearTimeout(transitionLockTimerRef.current);
+        if (soundEnabled) {
+          playSubtleTransitionChime();
+        }
+
+        syncChannelRef.current?.postMessage({
+          type: 'SLIDE_CHANGE',
+          index: clamped,
+        } satisfies SyncMessage);
+
+        const settleMs = reducedMotion ? 80 : 420;
+        transitionTimerRef.current = window.setTimeout(() => {
+          if (transitionSeqRef.current === seq) {
+            setIsTransitioning(false);
+          }
+        }, settleMs);
+      };
+
+      const targetAssets = slides[clamped]
+        ? Object.keys(assets).length > 0
+        : false;
+
+      if (!targetAssets) {
+        commitNavigation();
+      } else {
+        void ensureSlideReady(clamped + 1, assets, ASSET_SLOTS).then(commitNavigation);
       }
-      const lockMs = reducedMotion ? 60 : 340;
-      transitionLockTimerRef.current = window.setTimeout(() => {
-        setIsTransitioning(false);
-      }, lockMs);
     },
-    [currentSlideIndex, isTransitioning, reducedMotion, slides.length, soundEnabled]
+    [assets, reducedMotion, slides, soundEnabled]
   );
 
   const nextSlide = useCallback(() => {
-    goToSlide(currentSlideIndex + 1);
-  }, [currentSlideIndex, goToSlide]);
+    goToSlide(currentIndexRef.current + 1);
+  }, [goToSlide]);
 
   const prevSlide = useCallback(() => {
-    goToSlide(currentSlideIndex - 1);
-  }, [currentSlideIndex, goToSlide]);
+    goToSlide(currentIndexRef.current - 1);
+  }, [goToSlide]);
 
   const goToNextSection = useCallback(() => {
-    const currentSlide = slides[currentSlideIndex];
+    const currentSlide = slides[currentIndexRef.current];
     const secIdx = sections.findIndex((s) => s.id === currentSlide.sectionId);
     if (secIdx >= 0 && secIdx < sections.length - 1) {
       goToSlide(sections[secIdx + 1].slideRange[0] - 1);
     }
-  }, [currentSlideIndex, goToSlide, sections, slides]);
+  }, [goToSlide, sections, slides]);
 
   const uploadAsset = useCallback(
     async (slotId: string, file: File) => {
@@ -466,6 +527,7 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     setAssets({});
     setOverrides(empty);
     setSoundEnabled(false);
+    currentIndexRef.current = 0;
     setCurrentSlideIndex(0);
     syncChannelRef.current?.postMessage({ type: 'ASSETS_UPDATED' } satisfies SyncMessage);
     syncChannelRef.current?.postMessage({

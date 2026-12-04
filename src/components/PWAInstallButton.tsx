@@ -20,8 +20,8 @@ export const PWAInstallButton: React.FC<{
         onClick={() => void install()}
         className={`inline-flex items-center gap-1.5 border font-medium transition-colors ${
           isEmerald
-            ? 'border-bronze bg-emerald-elevated text-ivory hover:bg-bronze hover:text-emerald-deep'
-            : 'border-bronze bg-ivory text-emerald hover:bg-emerald hover:text-ivory'
+            ? 'border-gold bg-royal-elevated text-pearl hover:bg-gold hover:text-royal'
+            : 'border-gold bg-pearl text-emerald hover:bg-royal hover:text-pearl'
         } ${compact ? 'px-2.5 py-1 text-[11px]' : 'px-3.5 py-1.5 text-xs'}`}
         title="تثبيت العرض للتشغيل دون إنترنت"
       >
@@ -39,8 +39,8 @@ export const PWAInstallButton: React.FC<{
           onClick={() => setShowIOSGuide(true)}
           className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium transition-colors ${
             isEmerald
-              ? 'border-teal bg-emerald-elevated text-ivory hover:border-bronze'
-              : 'border-hairline bg-ivory text-charcoal hover:border-teal'
+              ? 'border-emerald bg-royal-elevated text-pearl hover:border-gold'
+              : 'border-hairline bg-pearl text-charcoal hover:border-emerald'
           }`}
         >
           <Download className="h-3.5 w-3.5" />
@@ -48,7 +48,7 @@ export const PWAInstallButton: React.FC<{
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-emerald-deep/60 p-4 backdrop-blur-xs">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-royal/75 p-4">
             <div className="w-full max-w-sm border border-hairline bg-white p-6 shadow-xl">
               <h3 className="font-display text-base font-bold text-emerald">
                 تثبيت العرض للعمل دون إنترنت
@@ -61,7 +61,7 @@ export const PWAInstallButton: React.FC<{
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-4 w-full bg-emerald py-2 text-xs font-medium text-ivory transition-colors hover:bg-teal"
+                className="mt-4 w-full bg-royal py-2 text-xs font-medium text-pearl transition-colors hover:bg-emerald"
               >
                 إغلاق
               </button>
