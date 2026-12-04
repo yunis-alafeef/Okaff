@@ -3,7 +3,14 @@ import { usePresentation } from '../context/PresentationContext';
 import { SlideCanvas } from './SlideCanvas';
 
 export const PrintDeckView: React.FC = () => {
-  const { slides, sections, team, getSpeakerNameForSection } = usePresentation();
+  const {
+    slides,
+    sections,
+    team,
+    previousStudies,
+    assets,
+    getSpeakerNameForSection,
+  } = usePresentation();
 
   return (
     <div className="print-only-deck hidden">
@@ -18,6 +25,8 @@ export const PrintDeckView: React.FC = () => {
               team={team}
               speakerName={getSpeakerNameForSection(section)}
               reducedMotion
+              previousStudies={previousStudies}
+              assets={assets}
             />
           </div>
         );

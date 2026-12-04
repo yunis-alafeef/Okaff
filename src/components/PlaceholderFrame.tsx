@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
 import {
   BookOpen,
   Building2,
@@ -39,14 +38,13 @@ function getSlotIcon(slotId: string) {
   return ImagePlus;
 }
 
-export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
+export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = React.memo(({
   slotId,
   className = '',
   compact = false,
   caption,
   objectFit = 'cover',
   cinematicPan = false,
-  sharedLayoutId,
   reducedMotion = false,
   variant = 'light',
 }) => {
@@ -56,12 +54,11 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
   const slot = assetSlots.find((s) => s.id === slotId);
   const stored = assets[slotId];
   const Icon = getSlotIcon(slotId);
-  const activeLayoutId = !reducedMotion ? sharedLayoutId : undefined;
   const isEmerald = variant === 'emerald';
   const isSage = variant === 'sage';
 
   if (stored && !imgError) {
-    const figureNode = (
+    return (
       <figure
         className={`group relative overflow-hidden border ${
           isEmerald
@@ -69,25 +66,21 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
             : isSage
             ? 'border-sage bg-sage-tint'
             : 'border-hairline bg-white'
-        } ${activeLayoutId ? 'h-full w-full' : className}`}
+        } ${className}`}
       >
         <div className="relative h-full w-full overflow-hidden">
           <img
             src={stored.dataUrl}
             alt={slot?.name ?? stored.fileName}
-            decoding="async"
+            decoding="sync"
             loading="eager"
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
-            className={`h-full w-full transition-transform duration-[6000ms] ease-out ${
+            className={`h-full w-full ${
               objectFit === 'contain'
                 ? `object-contain p-3 ${isEmerald ? 'bg-royal-elevated' : 'bg-white'}`
                 : 'object-cover'
-            } ${
-              cinematicPan && !reducedMotion
-                ? 'cinematic-ken-burns group-hover:scale-[1.06]'
-                : ''
-            }`}
+            } ${cinematicPan && !reducedMotion ? 'cinematic-ken-burns' : ''}`}
           />
           {objectFit === 'cover' && (
             <div
@@ -114,23 +107,9 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
         )}
       </figure>
     );
-
-    if (activeLayoutId) {
-      return (
-        <motion.div
-          layoutId={activeLayoutId}
-          transition={{ duration: 0.62, ease: [0.19, 1, 0.22, 1] }}
-          className={`gpu-layer ${className}`}
-        >
-          {figureNode}
-        </motion.div>
-      );
-    }
-
-    return figureNode;
   }
 
-  const placeholderNode = (
+  return (
     <div
       onClick={() => setMode('studio', slotId)}
       role="button"
@@ -148,19 +127,17 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
           : isSage
           ? 'border-sage bg-gradient-to-br from-pearl via-sage-tint to-ivory hover:border-emerald'
           : 'border-hairline bg-gradient-to-br from-white via-pearl to-ivory hover:border-emerald'
-      } ${compact ? 'p-3' : 'p-6'} ${activeLayoutId ? 'h-full w-full' : className}`}
+      } ${compact ? 'p-3' : 'p-6'} ${className}`}
     >
-      {/* Subtle architectural Champagne Gold corner ticks */}
       <span className="pointer-events-none absolute top-2 right-2 h-3 w-3 border-t border-r border-gold/75" />
       <span className="pointer-events-none absolute top-2 left-2 h-3 w-3 border-t border-l border-gold/75" />
       <span className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b border-r border-gold/75" />
       <span className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b border-l border-gold/75" />
 
-      {/* Subtle Islamic geometric octagonal star motif */}
       <svg
         aria-hidden="true"
         viewBox="0 0 120 120"
-        className={`pointer-events-none absolute transition-transform duration-700 group-hover:rotate-6 ${
+        className={`pointer-events-none absolute ${
           isEmerald ? 'opacity-[0.11] text-gold-soft' : 'opacity-[0.075] text-emerald'
         }`}
         style={{ width: compact ? '68px' : '142px', height: compact ? '68px' : '142px' }}
@@ -193,7 +170,7 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
         }`}
       >
         <div
-          className={`flex items-center justify-center border shadow-xs transition-transform duration-200 group-hover:scale-105 ${
+          className={`flex items-center justify-center border shadow-xs ${
             isEmerald
               ? 'border-gold/65 bg-royal text-gold-soft'
               : 'border-sage bg-white text-emerald'
@@ -223,7 +200,7 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
 
         {!compact && (
           <span
-            className={`mt-1 inline-flex items-center gap-1.5 border-b pb-0.5 text-[11px] font-semibold transition-colors ${
+            className={`mt-1 inline-flex items-center gap-1.5 border-b pb-0.5 text-[11px] font-semibold ${
               isEmerald
                 ? 'border-gold/65 text-gold-soft group-hover:border-gold'
                 : 'border-gold/75 text-emerald group-hover:border-emerald'
@@ -247,18 +224,4 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
       )}
     </div>
   );
-
-  if (activeLayoutId) {
-    return (
-      <motion.div
-        layoutId={activeLayoutId}
-        transition={{ duration: 0.62, ease: [0.19, 1, 0.22, 1] }}
-        className={`gpu-layer ${className}`}
-      >
-        {placeholderNode}
-      </motion.div>
-    );
-  }
-
-  return placeholderNode;
-};
+});

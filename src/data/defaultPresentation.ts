@@ -119,24 +119,6 @@ export const ASSET_SLOTS: AssetSlotDefinition[] = [
     aspectHint: 'square',
   },
   {
-    id: 'logo-college',
-    category: 'identity',
-    name: 'شعار الكلية',
-    description: 'الشعار الرسمي للكلية',
-    placeholderPrompt: 'ارفع شعار الكلية هنا',
-    slideNumbers: [1],
-    aspectHint: 'square',
-  },
-  {
-    id: 'logo-department',
-    category: 'identity',
-    name: 'شعار القسم',
-    description: 'شعار القسم العلمي إن وجد',
-    placeholderPrompt: 'ارفع شعار القسم هنا',
-    slideNumbers: [1],
-    aspectHint: 'square',
-  },
-  {
     id: 'logo-project',
     category: 'identity',
     name: 'شعار المشروع',
@@ -278,7 +260,7 @@ export const DEFAULT_SLIDES: SlideContent[] = [
     secondaryAssetSlotIds: [
       'photo-ibb-governorate',
       'logo-university',
-      'logo-college',
+      'logo-project',
     ],
     speakerNotes:
       'المتحدث الأول (الدقيقة 1): الترحيب بأعضاء لجنة المناقشة الموقرة، والتعريف بعنوان المشروع ونطاق المناقشة الأولية للفصول الثلاثة الأولى.',

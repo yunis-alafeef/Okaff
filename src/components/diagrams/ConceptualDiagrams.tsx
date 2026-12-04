@@ -14,7 +14,7 @@ interface ConceptualDiagramProps {
   className?: string;
 }
 
-export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
+export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = React.memo(({
   kind,
   reducedMotion = false,
   darkSurface = false,
@@ -60,6 +60,15 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
       const arrows = el.querySelectorAll('.diag-arrow');
       const labels = el.querySelectorAll('.diag-label');
       const flowStreams = el.querySelectorAll<SVGGeometryElement>('.diag-flow-stream');
+
+      // Synchronously prepare initial state before first paint — zero frame-1 flash
+      gsap.set(allStaticTargets, { opacity: 0 });
+      if (paths.length > 0) {
+        gsap.set(paths, { opacity: 0 });
+      }
+      if (flowStreams.length > 0) {
+        gsap.set(flowStreams, { opacity: 0 });
+      }
 
       paths.forEach((path) => {
         try {
@@ -292,7 +301,7 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
       {kind === 'closing-convergence' && <ClosingConvergenceDiagram p={palette} dark={darkSurface} />}
     </div>
   );
-};
+});
 
 // Slide 5: Elements move from scattered positions to unified center
 const ScatteredToUnifiedDiagram: React.FC<{ p: DiagramThemePalette }> = ({ p }) => {

@@ -117,7 +117,6 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     initialSettings.soundEnabled
   );
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const [mode, setModeState] = useState<'presentation' | 'studio'>('presentation');
   const [studioFocusSlotId, setStudioFocusSlotId] = useState<string | null>(null);
   const [speakerMode, setSpeakerMode] = useState(false);
@@ -125,8 +124,6 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
-  const transitionTimerRef = useRef<number | null>(null);
-  const transitionSeqRef = useRef<number>(0);
   const currentIndexRef = useRef<number>(currentSlideIndex);
   const toastTimerRef = useRef<number | null>(null);
   const persistTimerRef = useRef<number | null>(null);
@@ -205,9 +202,6 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     return () => {
-      if (transitionTimerRef.current) {
-        window.clearTimeout(transitionTimerRef.current);
-      }
       if (toastTimerRef.current) {
         window.clearTimeout(toastTimerRef.current);
       }
@@ -319,49 +313,28 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
 
-      const seq = ++transitionSeqRef.current;
       const prevIdx = currentIndexRef.current;
       const nextDir: 'next' | 'prev' = clamped > prevIdx ? 'next' : 'prev';
 
-      if (transitionTimerRef.current) {
-        window.clearTimeout(transitionTimerRef.current);
+      // Warm target assets non-blockingly while committing state cleanly in the input frame
+      if (Object.keys(assets).length > 0) {
+        void ensureSlideReady(clamped + 1, assets, ASSET_SLOTS);
       }
 
-      const commitNavigation = () => {
-        if (transitionSeqRef.current !== seq) return;
-        currentIndexRef.current = clamped;
-        setDirection(nextDir);
-        setIsTransitioning(true);
-        setCurrentSlideIndex(clamped);
+      currentIndexRef.current = clamped;
+      setDirection(nextDir);
+      setCurrentSlideIndex(clamped);
 
-        if (soundEnabled) {
-          playSubtleTransitionChime();
-        }
-
-        syncChannelRef.current?.postMessage({
-          type: 'SLIDE_CHANGE',
-          index: clamped,
-        } satisfies SyncMessage);
-
-        const settleMs = reducedMotion ? 80 : 420;
-        transitionTimerRef.current = window.setTimeout(() => {
-          if (transitionSeqRef.current === seq) {
-            setIsTransitioning(false);
-          }
-        }, settleMs);
-      };
-
-      const targetAssets = slides[clamped]
-        ? Object.keys(assets).length > 0
-        : false;
-
-      if (!targetAssets) {
-        commitNavigation();
-      } else {
-        void ensureSlideReady(clamped + 1, assets, ASSET_SLOTS).then(commitNavigation);
+      if (soundEnabled) {
+        playSubtleTransitionChime();
       }
+
+      syncChannelRef.current?.postMessage({
+        type: 'SLIDE_CHANGE',
+        index: clamped,
+      } satisfies SyncMessage);
     },
-    [assets, reducedMotion, slides, soundEnabled]
+    [assets, slides.length, soundEnabled]
   );
 
   const nextSlide = useCallback(() => {
@@ -569,7 +542,7 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     assetsLoaded,
     currentSlideIndex,
     direction,
-    isTransitioning,
+    isTransitioning: false,
     mode,
     studioFocusSlotId,
     speakerMode,

@@ -1,6 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { motion } from 'motion/react';
 import {
   ClipboardList,
   Compass,
@@ -8,8 +7,10 @@ import {
   MapPinned,
   MessageSquare,
 } from 'lucide-react';
-import { usePresentation } from '../context/PresentationContext';
-import { STORY_THREAD_STAGES } from '../data/defaultPresentation';
+import {
+  DEFAULT_PREVIOUS_STUDIES,
+  STORY_THREAD_STAGES,
+} from '../data/defaultPresentation';
 import { getSlideMotionSpec } from '../lib/motionChoreography';
 import { EMERALD_TOKENS, getSlideSurfaceMode, SlideSurfaceMode } from '../styles/themeTokens';
 import {
@@ -22,23 +23,154 @@ import {
 import { ConceptualDiagram } from './diagrams/ConceptualDiagrams';
 import { PlaceholderFrame } from './PlaceholderFrame';
 
+const EMPTY_ASSETS: Record<string, StoredAsset> = {};
+
+interface HeaderChromeProps {
+  slide: SlideContent;
+  section: StudentSection;
+  speakerName: string;
+  isRoyalHero: boolean;
+}
+
+const HeaderChrome: React.FC<HeaderChromeProps> = React.memo(({
+  slide,
+  section,
+  speakerName,
+  isRoyalHero,
+}) => (
+  <div
+    className={`flex items-center justify-between border-b pb-4 ${
+      isRoyalHero ? 'border-pearl/15' : 'border-hairline'
+    }`}
+  >
+    <div
+      className={`flex items-center gap-3 text-xs tracking-wide ${
+        isRoyalHero ? 'text-pearl/80' : 'text-muted'
+      }`}
+    >
+      <span
+        className={`font-display font-bold tabular-nums ${
+          isRoyalHero ? 'text-gold-soft' : 'text-gold'
+        }`}
+      >
+        {String(slide.id).padStart(2, '0')} / 30
+      </span>
+      <span aria-hidden="true">·</span>
+      <span className={`font-semibold ${isRoyalHero ? 'text-pearl' : 'text-emerald'}`}>
+        {section.defaultStudentLabel}: {speakerName}
+      </span>
+      <span aria-hidden="true">·</span>
+      <span>{section.title}</span>
+    </div>
+    <div
+      className={`flex items-center gap-3 text-xs ${
+        isRoyalHero ? 'text-pearl/80' : 'text-muted'
+      }`}
+    >
+      {slide.isHypotheticalCase && (
+        <span
+          className={`border px-3 py-1 font-medium ${
+            isRoyalHero
+              ? 'border-gold/65 bg-royal-elevated text-gold-soft'
+              : 'border-sage bg-sage-tint text-royal'
+          }`}
+        >
+          {slide.hypotheticalNote ?? 'مثال توضيحي افتراضي لأغراض الشرح'}
+        </span>
+      )}
+      <span>{slide.kicker}</span>
+    </div>
+  </div>
+));
+
+const StoryRibbon: React.FC<{ activeIdx?: number; isRoyalHero: boolean }> = React.memo(({
+  activeIdx,
+  isRoyalHero,
+}) => {
+  if (activeIdx === undefined) return null;
+  return (
+    <div
+      className={`anim-item flex items-center justify-between border-t pt-3 text-[11.5px] ${
+        isRoyalHero ? 'border-pearl/15' : 'border-hairline'
+      }`}
+    >
+      {STORY_THREAD_STAGES.map((stage, idx) => {
+        const active = idx === activeIdx;
+        const passed = idx < activeIdx;
+        return (
+          <React.Fragment key={stage}>
+            <div className="relative flex items-center gap-1.5 pb-1">
+              <span
+                className={`tabular-nums font-bold ${
+                  active
+                    ? isRoyalHero
+                      ? 'text-gold-soft'
+                      : 'text-gold'
+                    : passed
+                    ? isRoyalHero
+                      ? 'text-pearl'
+                      : 'text-emerald'
+                    : isRoyalHero
+                    ? 'text-pearl/45'
+                    : 'text-muted/60'
+                }`}
+              >
+                {String(idx + 1).padStart(2, '0')}
+              </span>
+              <span
+                className={
+                  active
+                    ? `font-display font-bold ${isRoyalHero ? 'text-pearl' : 'text-royal'}`
+                    : passed
+                    ? isRoyalHero
+                      ? 'text-pearl/85'
+                      : 'text-charcoal'
+                    : isRoyalHero
+                    ? 'text-pearl/45'
+                    : 'text-muted/60'
+                }
+              >
+                {stage}
+              </span>
+              {active && (
+                <span className="anim-line absolute inset-x-0 bottom-0 h-[2px] bg-gold" />
+              )}
+            </div>
+            {idx < STORY_THREAD_STAGES.length - 1 && (
+              <span
+                className={isRoyalHero ? 'text-gold-soft/70' : 'text-gold/80'}
+                aria-hidden="true"
+              >
+                ←
+              </span>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+});
+
 interface SlideCanvasProps {
   slide: SlideContent;
   section: StudentSection;
   team: TeamMetadata;
   speakerName: string;
   reducedMotion: boolean;
+  previousStudies?: PreviousStudyItem[];
+  assets?: Record<string, StoredAsset>;
 }
 
-export const SlideCanvas: React.FC<SlideCanvasProps> = ({
+export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(({
   slide,
   section,
   team,
   speakerName,
   reducedMotion,
+  previousStudies = DEFAULT_PREVIOUS_STUDIES,
+  assets = EMPTY_ASSETS,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { previousStudies, assets } = usePresentation();
 
   // useLayoutEffect runs before first browser paint so zero elements flash before animation
   useLayoutEffect(() => {
@@ -56,9 +188,6 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         x: 0,
         scale: 1,
         scaleX: 1,
-        rotateX: 0,
-        rotateY: 0,
-        clipPath: 'inset(0% 0% 0% 0%)',
       });
       root.querySelectorAll<SVGGeometryElement>('.anim-icon-path').forEach((p) => {
         p.style.strokeDasharray = 'none';
@@ -90,6 +219,9 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         }
       });
 
+      // Synchronously hide targets before paint so nothing flashes on frame 0
+      gsap.set(animTargets, { opacity: 0 });
+
       const tl = gsap.timeline({
         defaults: { ease: 'power3.out', force3D: true },
       });
@@ -97,39 +229,37 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       if (identity.length > 0) {
         tl.fromTo(
           identity,
-          { y: -10, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.42 * dScale, stagger: 0.06 },
+          { y: -8, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.4 * dScale, stagger: 0.05 },
           0.02
         );
       }
 
-      const maskStart = slide.id === 1 ? 0.2 : 0.05;
+      const maskStart = slide.id === 1 ? 0.16 : 0.04;
       if (masks.length > 0) {
         switch (internal.headlineStyle) {
-          case 'mask-right':
+          case 'glide-right':
             tl.fromTo(
               masks,
-              { x: 28, opacity: 0, clipPath: 'inset(0% 0% 0% 100%)' },
+              { x: 24, opacity: 0 },
               {
                 x: 0,
                 opacity: 1,
-                clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.56 * dScale,
-                stagger: 0.07,
+                duration: 0.48 * dScale,
+                stagger: 0.06,
               },
               maskStart
             );
             break;
-          case 'split-horizon':
+          case 'center-expand':
             tl.fromTo(
               masks,
-              { scale: 0.965, opacity: 0, clipPath: 'inset(0% 42% 0% 42%)' },
+              { scale: 0.97, opacity: 0 },
               {
                 scale: 1,
                 opacity: 1,
-                clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.54 * dScale,
-                stagger: 0.07,
+                duration: 0.48 * dScale,
+                stagger: 0.06,
               },
               maskStart
             );
@@ -137,14 +267,12 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           case 'type-lift':
             tl.fromTo(
               masks,
-              { y: 18, rotateX: -9, opacity: 0 },
+              { y: 14, opacity: 0 },
               {
                 y: 0,
-                rotateX: 0,
                 opacity: 1,
-                duration: 0.52 * dScale,
-                stagger: 0.07,
-                transformOrigin: 'center bottom',
+                duration: 0.46 * dScale,
+                stagger: 0.06,
               },
               maskStart
             );
@@ -152,27 +280,26 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           case 'scale-settle':
             tl.fromTo(
               masks,
-              { scale: 1.045, opacity: 0 },
+              { scale: 1.03, opacity: 0 },
               {
                 scale: 1,
                 opacity: 1,
-                duration: 0.56 * dScale,
-                stagger: 0.07,
+                duration: 0.48 * dScale,
+                stagger: 0.06,
               },
               maskStart
             );
             break;
-          case 'mask-up':
+          case 'lift-up':
           default:
             tl.fromTo(
               masks,
-              { y: 22, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' },
+              { y: 16, opacity: 0 },
               {
                 y: 0,
                 opacity: 1,
-                clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.54 * dScale,
-                stagger: 0.07,
+                duration: 0.48 * dScale,
+                stagger: 0.06,
               },
               maskStart
             );
@@ -183,89 +310,89 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       if (lines.length > 0) {
         tl.fromTo(
           lines,
-          { scaleX: 0, transformOrigin: internal.lineOrigin },
+          { scaleX: 0, opacity: 1, transformOrigin: internal.lineOrigin },
           {
             scaleX: 1,
-            duration: 0.6 * dScale,
-            stagger: 0.07,
+            opacity: 1,
+            duration: 0.54 * dScale,
+            stagger: 0.06,
             ease: 'power2.inOut',
           },
-          maskStart + 0.12
+          maskStart + 0.1
         );
       }
 
       if (items.length > 0) {
         tl.fromTo(
           items,
-          { y: 12, opacity: 0 },
+          { y: 10, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.42 * dScale,
-            stagger: 0.055 * dScale,
+            duration: 0.38 * dScale,
+            stagger: 0.045 * dScale,
           },
-          maskStart + 0.18
+          maskStart + 0.14
         );
       }
 
       if (parallax.length > 0) {
-        const mediaStart = slide.id === 1 ? 0.26 : 0.14;
+        const mediaStart = slide.id === 1 ? 0.22 : 0.12;
         switch (internal.mediaReveal) {
-          case 'curtain-right':
+          case 'glide-right':
             tl.fromTo(
               parallax,
-              { scale: 1.045, opacity: 0.25, clipPath: 'inset(0% 0% 0% 100%)' },
+              { x: 22, scale: 0.985, opacity: 0 },
               {
+                x: 0,
                 scale: 1,
                 opacity: 1,
-                clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.7 * dScale,
-                stagger: 0.08,
+                duration: 0.56 * dScale,
+                stagger: 0.07,
                 ease: 'power2.out',
               },
               mediaStart
             );
             break;
-          case 'curtain-left':
+          case 'glide-left':
             tl.fromTo(
               parallax,
-              { scale: 1.045, opacity: 0.25, clipPath: 'inset(0% 100% 0% 0%)' },
+              { x: -22, scale: 0.985, opacity: 0 },
               {
+                x: 0,
                 scale: 1,
                 opacity: 1,
-                clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.7 * dScale,
-                stagger: 0.08,
+                duration: 0.56 * dScale,
+                stagger: 0.07,
                 ease: 'power2.out',
               },
               mediaStart
             );
             break;
-          case 'curtain-up':
+          case 'rise-up':
             tl.fromTo(
               parallax,
-              { scale: 1.04, opacity: 0.25, clipPath: 'inset(100% 0% 0% 0%)' },
+              { y: 18, scale: 0.985, opacity: 0 },
               {
+                y: 0,
                 scale: 1,
                 opacity: 1,
-                clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.68 * dScale,
-                stagger: 0.08,
+                duration: 0.56 * dScale,
+                stagger: 0.07,
                 ease: 'power2.out',
               },
               mediaStart
             );
             break;
-          case 'iris-center':
+          case 'scale-center':
             tl.fromTo(
               parallax,
-              { scale: 1.04, opacity: 0.35, clipPath: 'circle(12% at 50% 50%)' },
+              { scale: 0.96, opacity: 0 },
               {
                 scale: 1,
                 opacity: 1,
-                clipPath: 'circle(100% at 50% 50%)',
-                duration: 0.72 * dScale,
-                stagger: 0.08,
+                duration: 0.58 * dScale,
+                stagger: 0.07,
                 ease: 'power2.out',
               },
               mediaStart
@@ -275,12 +402,12 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           default:
             tl.fromTo(
               parallax,
-              { scale: 1.05, opacity: 0 },
+              { scale: 1.035, opacity: 0 },
               {
                 scale: 1,
                 opacity: 1,
-                duration: 0.7 * dScale,
-                stagger: 0.08,
+                duration: 0.58 * dScale,
+                stagger: 0.07,
                 ease: 'power2.out',
               },
               mediaStart
@@ -308,14 +435,12 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         } else {
           const fromProps =
             internal.cardDirection === 'from-right'
-              ? { x: 26, opacity: 0 }
+              ? { x: 24, opacity: 0 }
               : internal.cardDirection === 'from-left'
-              ? { x: -26, opacity: 0 }
+              ? { x: -24, opacity: 0 }
               : internal.cardDirection === 'scale-pop'
-              ? { scale: 0.93, y: 10, opacity: 0 }
-              : internal.cardDirection === 'tilt-in'
-              ? { rotateX: 8, y: 14, opacity: 0, transformOrigin: 'center top' }
-              : { y: 16, opacity: 0, scale: 0.985 };
+              ? { scale: 0.94, y: 10, opacity: 0 }
+              : { y: 14, opacity: 0, scale: 0.985 };
 
           tl.fromTo(
             cards,
@@ -324,9 +449,8 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
               x: 0,
               y: 0,
               scale: 1,
-              rotateX: 0,
               opacity: 1,
-              duration: 0.46 * dScale,
+              duration: 0.44 * dScale,
               stagger: staggerCfg,
             },
             cardStart
@@ -373,124 +497,6 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   const isRoyalHero = surfaceMode === 'royal-hero';
   const isSageFeature = surfaceMode === 'sage-feature';
 
-  const HeaderChrome = () => (
-    <div
-      className={`flex items-center justify-between border-b pb-4 ${
-        isRoyalHero ? 'border-pearl/15' : 'border-hairline'
-      }`}
-    >
-      <div
-        className={`flex items-center gap-3 text-xs tracking-wide ${
-          isRoyalHero ? 'text-pearl/80' : 'text-muted'
-        }`}
-      >
-        <span
-          className={`font-display font-bold tabular-nums ${
-            isRoyalHero ? 'text-gold-soft' : 'text-gold'
-          }`}
-        >
-          {String(slide.id).padStart(2, '0')} / 30
-        </span>
-        <span aria-hidden="true">·</span>
-        <span className={`font-semibold ${isRoyalHero ? 'text-pearl' : 'text-emerald'}`}>
-          {section.defaultStudentLabel}: {speakerName}
-        </span>
-        <span aria-hidden="true">·</span>
-        <span>{section.title}</span>
-      </div>
-      <div
-        className={`flex items-center gap-3 text-xs ${
-          isRoyalHero ? 'text-pearl/80' : 'text-muted'
-        }`}
-      >
-        {slide.isHypotheticalCase && (
-          <span
-            className={`border px-3 py-1 font-medium ${
-              isRoyalHero
-                ? 'border-gold/65 bg-royal-elevated text-gold-soft'
-                : 'border-sage bg-sage-tint text-royal'
-            }`}
-          >
-            {slide.hypotheticalNote ?? 'مثال توضيحي افتراضي لأغراض الشرح'}
-          </span>
-        )}
-        <span>{slide.kicker}</span>
-      </div>
-    </div>
-  );
-
-  const StoryRibbon = ({ activeIdx }: { activeIdx?: number }) => {
-    if (activeIdx === undefined) return null;
-    return (
-      <div
-        className={`anim-item flex items-center justify-between border-t pt-3 text-[11.5px] ${
-          isRoyalHero ? 'border-pearl/15' : 'border-hairline'
-        }`}
-      >
-        {STORY_THREAD_STAGES.map((stage, idx) => {
-          const active = idx === activeIdx;
-          const passed = idx < activeIdx;
-          return (
-            <React.Fragment key={stage}>
-              <div className="relative flex items-center gap-1.5 pb-1">
-                <span
-                  className={`tabular-nums font-bold ${
-                    active
-                      ? isRoyalHero
-                        ? 'text-gold-soft'
-                        : 'text-gold'
-                      : passed
-                      ? isRoyalHero
-                        ? 'text-pearl'
-                        : 'text-emerald'
-                      : isRoyalHero
-                      ? 'text-pearl/45'
-                      : 'text-muted/60'
-                  }`}
-                >
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <span
-                  className={
-                    active
-                      ? `font-display font-bold ${isRoyalHero ? 'text-pearl' : 'text-royal'}`
-                      : passed
-                      ? isRoyalHero
-                        ? 'text-pearl/85'
-                        : 'text-charcoal'
-                      : isRoyalHero
-                      ? 'text-pearl/45'
-                      : 'text-muted/60'
-                  }
-                >
-                  {stage}
-                </span>
-                {active && !reducedMotion && (
-                  <motion.span
-                    layoutId="story-ribbon-underline"
-                    transition={{ duration: 0.42, ease: [0.19, 1, 0.22, 1] }}
-                    className="absolute inset-x-0 bottom-0 h-[2px] bg-gold"
-                  />
-                )}
-                {active && reducedMotion && (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-gold" />
-                )}
-              </div>
-              {idx < STORY_THREAD_STAGES.length - 1 && (
-                <span
-                  className={isRoyalHero ? 'text-gold-soft/70' : 'text-gold/80'}
-                  aria-hidden="true"
-                >
-                  ←
-                </span>
-              )}
-            </React.Fragment>
-          );
-        })}
-      </div>
-    );
-  };
-
   return (
     <div
       ref={containerRef}
@@ -516,7 +522,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         }`}
       />
 
-      {slide.id !== 1 && slide.id !== 30 && <HeaderChrome />}
+      {slide.id !== 1 && slide.id !== 30 && (
+        <HeaderChrome
+          slide={slide}
+          section={section}
+          speakerName={speakerName}
+          isRoyalHero={isRoyalHero}
+        />
+      )}
 
       <div className="relative flex-1 overflow-hidden py-5">
         {renderSlideBody({
@@ -531,7 +544,10 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
 
       {slide.id !== 1 && slide.id !== 30 && (
         <div className="flex flex-col gap-2">
-          <StoryRibbon activeIdx={slide.storyStageIndex} />
+          <StoryRibbon
+            activeIdx={slide.storyStageIndex}
+            isRoyalHero={isRoyalHero}
+          />
           <div
             className={`flex items-center justify-between text-[11px] ${
               isRoyalHero ? 'text-pearl/70' : 'text-muted'
@@ -546,7 +562,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       )}
     </div>
   );
-};
+});
 
 interface BodyProps {
   slide: SlideContent;
@@ -578,7 +594,7 @@ function renderSlideBody({
               <img
                 src={coverBackdropAsset.dataUrl}
                 alt="خلفية بصرية للمشروع"
-                decoding="async"
+                decoding="sync"
                 className={`h-full w-full object-cover opacity-35 ${
                   !reducedMotion ? 'cinematic-ken-burns' : ''
                 }`}
@@ -605,23 +621,7 @@ function renderSlideBody({
                 sharedLayoutId="shared-logo-university"
                 reducedMotion={reducedMotion}
                 variant="emerald"
-                className="h-16 w-16"
-              />
-              <PlaceholderFrame
-                slotId="logo-college"
-                compact
-                objectFit="contain"
-                reducedMotion={reducedMotion}
-                variant="emerald"
-                className="h-16 w-16"
-              />
-              <PlaceholderFrame
-                slotId="logo-department"
-                compact
-                objectFit="contain"
-                reducedMotion={reducedMotion}
-                variant="emerald"
-                className="h-16 w-16"
+                className="h-[72px] w-[72px]"
               />
             </div>
             <div className="border border-emerald bg-royal-elevated px-5 py-2.5 text-left text-xs leading-relaxed text-pearl/85">
