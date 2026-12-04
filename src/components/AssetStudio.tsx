@@ -30,7 +30,6 @@ export const AssetStudio: React.FC = () => {
     setMode,
     uploadAsset,
     removeAsset,
-    resetAllAssets,
     updateTeamMetadata,
     updateSectionOverride,
     updateSlideOverride,
@@ -106,50 +105,50 @@ export const AssetStudio: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#191919]">
-      {/* Studio Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#E7E4DE] bg-[#FFFFFF]/95 backdrop-blur-md">
+    <div className="min-h-screen bg-ivory text-charcoal">
+      {/* Studio Deep Emerald Institutional Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-teal bg-emerald text-ivory shadow-sm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => setMode('presentation')}
-              className="inline-flex items-center gap-2 bg-[#191919] px-4 py-2 text-xs font-medium text-[#FAF9F6] transition-colors hover:bg-[#C5A15B]"
+              className="inline-flex items-center gap-2 border border-bronze bg-emerald-elevated px-4 py-2 text-xs font-medium text-ivory transition-colors hover:bg-bronze hover:text-emerald-deep"
             >
               <ArrowRight className="h-4 w-4" />
               <span>العودة إلى العرض التقديمي</span>
             </button>
             <div>
-              <h1 className="font-display text-lg font-bold text-[#191919]">
+              <h1 className="font-display text-lg font-bold text-ivory">
                 Presentation Asset Studio
               </h1>
-              <p className="text-xs text-[#737373]">
+              <p className="text-xs text-ivory/75">
                 مساحة تجهيز العرض التقديمي · رفع الصور والشعارات وتحرير النصوص دون تعديل الكود
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <PWAInstallButton compact />
+            <PWAInstallButton compact variant="emerald" />
             <button
               type="button"
               onClick={toggleSound}
-              className="inline-flex items-center gap-1.5 border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-1.5 text-[#191919] hover:border-[#C5A15B]"
+              className="inline-flex items-center gap-1.5 border border-teal bg-emerald-elevated px-3 py-1.5 text-ivory transition-colors hover:border-bronze"
             >
               {soundEnabled ? (
-                <Volume2 className="h-3.5 w-3.5 text-[#C5A15B]" />
+                <Volume2 className="h-3.5 w-3.5 text-bronze-soft" />
               ) : (
-                <VolumeX className="h-3.5 w-3.5 text-[#737373]" />
+                <VolumeX className="h-3.5 w-3.5 text-ivory/65" />
               )}
               <span>{soundEnabled ? 'الصوت مفعّل' : 'الوضع الصامت'}</span>
             </button>
-            <span className="text-[#737373] tabular-nums">
+            <span className="text-ivory/80 tabular-nums">
               الصور المرفوعة: {Object.keys(assets).length} / {assetSlots.length}
             </span>
             <button
               type="button"
               onClick={() => setConfirmResetOpen(true)}
-              className="inline-flex items-center gap-1.5 border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-1.5 text-[#191919] hover:border-red-300 hover:text-red-700"
+              className="inline-flex items-center gap-1.5 border border-teal bg-emerald-elevated px-3 py-1.5 text-ivory/90 transition-colors hover:border-red-300 hover:text-red-200"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>إعادة ضبط العرض إلى الإعدادات الافتراضية</span>
@@ -158,32 +157,34 @@ export const AssetStudio: React.FC = () => {
         </div>
 
         {/* Section Tabs */}
-        <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-6 pb-3">
-          {[
-            { id: 'identity' as StudioTab, label: '1. الهوية والشعارات', icon: Layers },
-            { id: 'academic' as StudioTab, label: '2. الصور الأكاديمية والميدانية', icon: ImageIcon },
-            { id: 'studies' as StudioTab, label: '3. صور الدراسات السابقة', icon: BookOpen },
-            { id: 'team' as StudioTab, label: '4. بيانات فريق المشروع والأقسام', icon: Users },
-            { id: 'content' as StudioTab, label: '5. تحرير محتوى الشرائح (1–30)', icon: FileEdit },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex shrink-0 items-center gap-2 px-4 py-2 text-xs font-medium transition-colors ${
-                  active
-                    ? 'border border-[#C5A15B] bg-[#FAF9F6] text-[#191919]'
-                    : 'border border-transparent text-[#737373] hover:text-[#191919]'
-                }`}
-              >
-                <Icon className={`h-3.5 w-3.5 ${active ? 'text-[#C5A15B]' : ''}`} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        <div className="border-t border-ivory/10 bg-emerald-deep/65">
+          <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-6 py-2.5">
+            {[
+              { id: 'identity' as StudioTab, label: '1. الهوية والشعارات', icon: Layers },
+              { id: 'academic' as StudioTab, label: '2. الصور الأكاديمية والميدانية', icon: ImageIcon },
+              { id: 'studies' as StudioTab, label: '3. صور الدراسات السابقة', icon: BookOpen },
+              { id: 'team' as StudioTab, label: '4. بيانات فريق المشروع والأقسام', icon: Users },
+              { id: 'content' as StudioTab, label: '5. تحرير محتوى الشرائح (1–30)', icon: FileEdit },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex shrink-0 items-center gap-2 px-4 py-2 text-xs font-medium transition-colors ${
+                    active
+                      ? 'border border-bronze bg-emerald-elevated text-ivory'
+                      : 'border border-transparent text-ivory/75 hover:text-ivory'
+                  }`}
+                >
+                  <Icon className={`h-3.5 w-3.5 ${active ? 'text-bronze-soft' : ''}`} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </header>
 
@@ -192,21 +193,21 @@ export const AssetStudio: React.FC = () => {
         {activeTab === 'academic' && renderAssetGrid('academic')}
         {activeTab === 'studies' && (
           <div className="space-y-8">
-            <div className="border border-[#D8C08D] bg-[#FFFFFF] p-4 text-xs leading-relaxed text-[#525252]">
+            <div className="border border-bronze/60 bg-white p-4 text-xs leading-relaxed text-muted">
               تنبيه منهجي: تُستخدم هذه المساحات لتوثيق الدراسات والمشاريع السابقة الواردة فعلياً في الفصل الأول (الاسم، الفكرة، أوجه الاستفادة) مع رفع صورها إن وجدت، دون اختراع بيانات أو أغلفة غير موجودة.
             </div>
 
-            <section className="border border-[#E7E4DE] bg-[#FFFFFF] p-6 space-y-5">
-              <h2 className="font-display text-base font-bold text-[#191919]">
+            <section className="border border-hairline bg-white p-6 space-y-5">
+              <h2 className="font-display text-base font-bold text-emerald">
                 تحرير بيانات الدراسات السابقة (تظهر في الشريحة 10)
               </h2>
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
                 {previousStudies.map((study, idx) => (
                   <div
                     key={study.id}
-                    className="border border-[#E7E4DE] bg-[#FAF9F6] p-4 space-y-3"
+                    className="border border-softgray bg-ivory p-4 space-y-3"
                   >
-                    <span className="text-xs font-bold text-[#C5A15B] tabular-nums">
+                    <span className="text-xs font-bold text-bronze tabular-nums">
                       الدراسة السابقة 0{idx + 1}
                     </span>
                     <FieldInput
@@ -215,7 +216,7 @@ export const AssetStudio: React.FC = () => {
                       onChange={(v) => updatePreviousStudy(study.id, { title: v })}
                     />
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-[#737373]">
+                      <label className="mb-1 block text-xs font-medium text-muted">
                         فكرة الدراسة
                       </label>
                       <textarea
@@ -224,11 +225,11 @@ export const AssetStudio: React.FC = () => {
                         onChange={(e) =>
                           updatePreviousStudy(study.id, { idea: e.target.value })
                         }
-                        className="w-full border border-[#E7E4DE] bg-[#FFFFFF] p-2.5 text-xs text-[#191919] focus:border-[#C5A15B] focus:outline-none"
+                        className="w-full border border-hairline bg-white p-2.5 text-xs text-charcoal focus:border-teal focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-[#737373]">
+                      <label className="mb-1 block text-xs font-medium text-muted">
                         أهم ما استفاد منه المشروع
                       </label>
                       <textarea
@@ -237,7 +238,7 @@ export const AssetStudio: React.FC = () => {
                         onChange={(e) =>
                           updatePreviousStudy(study.id, { benefit: e.target.value })
                         }
-                        className="w-full border border-[#E7E4DE] bg-[#FFFFFF] p-2.5 text-xs text-[#191919] focus:border-[#C5A15B] focus:outline-none"
+                        className="w-full border border-hairline bg-white p-2.5 text-xs text-charcoal focus:border-teal focus:outline-none"
                       />
                     </div>
                   </div>
@@ -251,11 +252,13 @@ export const AssetStudio: React.FC = () => {
 
         {activeTab === 'team' && (
           <div className="space-y-8">
-            <section className="border border-[#E7E4DE] bg-[#FFFFFF] p-6">
-              <div className="mb-5 flex items-center justify-between border-b border-[#F1F0EC] pb-3">
+            <section className="border border-hairline bg-white p-6">
+              <div className="mb-5 flex items-center justify-between border-b border-softgray pb-3">
                 <div>
-                  <h2 className="font-display text-base font-bold">بيانات المشروع والفريق البحثي</h2>
-                  <p className="text-xs text-[#737373]">
+                  <h2 className="font-display text-base font-bold text-emerald">
+                    بيانات المشروع والفريق البحثي
+                  </h2>
+                  <p className="text-xs text-muted">
                     تُحفظ التعديلات تلقائياً وتنعكس فوراً على الشريحة الافتتاحية وشريط المتحدثين
                   </p>
                 </div>
@@ -264,7 +267,7 @@ export const AssetStudio: React.FC = () => {
                   onClick={() => {
                     resetAllOverrides();
                   }}
-                  className="inline-flex items-center gap-1.5 border border-[#E7E4DE] px-3 py-1.5 text-xs text-[#737373] hover:border-[#C5A15B] hover:text-[#191919]"
+                  className="inline-flex items-center gap-1.5 border border-hairline px-3 py-1.5 text-xs text-muted transition-colors hover:border-teal hover:text-emerald"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>استعادة القيم الافتراضية</span>
@@ -335,14 +338,16 @@ export const AssetStudio: React.FC = () => {
               </div>
             </section>
 
-            <section className="border border-[#E7E4DE] bg-[#FFFFFF] p-6">
-              <h2 className="mb-4 font-display text-base font-bold">عناوين محاور الطلاب الخمسة</h2>
+            <section className="border border-hairline bg-white p-6">
+              <h2 className="mb-4 font-display text-base font-bold text-emerald">
+                عناوين محاور الطلاب الخمسة
+              </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {sections.map((sec) => (
-                  <div key={sec.id} className="border border-[#E7E4DE] bg-[#FAF9F6] p-4 space-y-3">
+                  <div key={sec.id} className="border border-softgray bg-ivory p-4 space-y-3">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#C5A15B]">{sec.defaultStudentLabel}</span>
-                      <span className="text-[#737373] tabular-nums">
+                      <span className="font-bold text-bronze">{sec.defaultStudentLabel}</span>
+                      <span className="text-muted tabular-nums">
                         الشرائح {sec.slideRange[0]}–{sec.slideRange[1]} · {sec.durationMinutes} د
                       </span>
                     </div>
@@ -366,8 +371,8 @@ export const AssetStudio: React.FC = () => {
         {activeTab === 'content' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Slide Selector */}
-            <div className="lg:col-span-4 border border-[#E7E4DE] bg-[#FFFFFF] p-4 max-h-[75vh] overflow-y-auto space-y-1.5">
-              <p className="mb-3 px-2 font-display text-sm font-bold text-[#191919]">
+            <div className="lg:col-span-4 border border-hairline bg-white p-4 max-h-[75vh] overflow-y-auto space-y-1.5">
+              <p className="mb-3 px-2 font-display text-sm font-bold text-emerald">
                 اختر الشريحة للتعديل (1–30)
               </p>
               {slides.map((s) => {
@@ -379,11 +384,15 @@ export const AssetStudio: React.FC = () => {
                     onClick={() => setSelectedSlideId(s.id)}
                     className={`flex w-full items-center gap-3 border px-3 py-2.5 text-right text-xs transition-colors ${
                       active
-                        ? 'border-[#C5A15B] bg-[#FAF9F6] font-semibold text-[#191919]'
-                        : 'border-transparent hover:bg-[#FAF9F6] text-[#525252]'
+                        ? 'border-bronze bg-emerald font-semibold text-ivory'
+                        : 'border-transparent hover:bg-ivory text-charcoal'
                     }`}
                   >
-                    <span className="tabular-nums font-bold text-[#C5A15B]">
+                    <span
+                      className={`tabular-nums font-bold ${
+                        active ? 'text-bronze-soft' : 'text-bronze'
+                      }`}
+                    >
                       {String(s.id).padStart(2, '0')}
                     </span>
                     <span className="truncate">{s.title}</span>
@@ -393,20 +402,20 @@ export const AssetStudio: React.FC = () => {
             </div>
 
             {/* Slide Editor Form */}
-            <div className="lg:col-span-8 border border-[#E7E4DE] bg-[#FFFFFF] p-6 space-y-5">
-              <div className="flex items-center justify-between border-b border-[#F1F0EC] pb-4">
+            <div className="lg:col-span-8 border border-hairline bg-white p-6 space-y-5">
+              <div className="flex items-center justify-between border-b border-softgray pb-4">
                 <div>
-                  <span className="text-xs font-bold text-[#C5A15B] tabular-nums">
+                  <span className="text-xs font-bold text-bronze tabular-nums">
                     تحرير الشريحة {String(activeSlide.id).padStart(2, '0')}
                   </span>
-                  <h2 className="mt-1 font-display text-lg font-bold text-[#191919]">
+                  <h2 className="mt-1 font-display text-lg font-bold text-emerald">
                     {activeSlide.title}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => resetSlideOverride(activeSlide.id)}
-                  className="inline-flex items-center gap-1.5 border border-[#E7E4DE] px-3 py-1.5 text-xs text-[#737373] hover:border-[#C5A15B] hover:text-[#191919]"
+                  className="inline-flex items-center gap-1.5 border border-hairline px-3 py-1.5 text-xs text-muted transition-colors hover:border-teal hover:text-emerald"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>استعادة نص الشريحة</span>
@@ -433,7 +442,7 @@ export const AssetStudio: React.FC = () => {
               />
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#737373]">
+                <label className="mb-1.5 block text-xs font-medium text-muted">
                   الملخص التوضيحي
                 </label>
                 <textarea
@@ -442,12 +451,12 @@ export const AssetStudio: React.FC = () => {
                   onChange={(e) =>
                     updateSlideOverride(activeSlide.id, { summary: e.target.value })
                   }
-                  className="w-full border border-[#E7E4DE] bg-[#FAF9F6] p-3 text-sm text-[#191919] focus:border-[#C5A15B] focus:outline-none"
+                  className="w-full border border-hairline bg-ivory p-3 text-sm text-charcoal focus:border-teal focus:outline-none"
                 />
               </div>
 
               <div className="space-y-2.5">
-                <label className="block text-xs font-medium text-[#737373]">
+                <label className="block text-xs font-medium text-muted">
                   النقاط الرئيسية داخل الشريحة
                 </label>
                 {activeSlide.points.map((pt, idx) => (
@@ -460,14 +469,14 @@ export const AssetStudio: React.FC = () => {
                       nextPoints[idx] = e.target.value;
                       updateSlideOverride(activeSlide.id, { points: nextPoints });
                     }}
-                    className="w-full border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#191919] focus:border-[#C5A15B] focus:outline-none"
+                    className="w-full border border-hairline bg-ivory px-3 py-2 text-sm text-charcoal focus:border-teal focus:outline-none"
                   />
                 ))}
               </div>
 
               {activeSlide.secondaryPoints && activeSlide.secondaryPoints.length > 0 && (
                 <div className="space-y-2.5">
-                  <label className="block text-xs font-medium text-[#737373]">
+                  <label className="block text-xs font-medium text-muted">
                     القائمة الثانوية / التصنيفات
                   </label>
                   {activeSlide.secondaryPoints.map((pt, idx) => (
@@ -480,14 +489,14 @@ export const AssetStudio: React.FC = () => {
                         nextSec[idx] = e.target.value;
                         updateSlideOverride(activeSlide.id, { secondaryPoints: nextSec });
                       }}
-                      className="w-full border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#191919] focus:border-[#C5A15B] focus:outline-none"
+                      className="w-full border border-hairline bg-ivory px-3 py-2 text-sm text-charcoal focus:border-teal focus:outline-none"
                     />
                   ))}
                 </div>
               )}
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#737373]">
+                <label className="mb-1.5 block text-xs font-medium text-muted">
                   ملاحظات المتحدث (تظهر في وضع المتحدث N)
                 </label>
                 <textarea
@@ -496,7 +505,7 @@ export const AssetStudio: React.FC = () => {
                   onChange={(e) =>
                     updateSlideOverride(activeSlide.id, { speakerNotes: e.target.value })
                   }
-                  className="w-full border border-[#E7E4DE] bg-[#FAF9F6] p-3 text-sm text-[#191919] focus:border-[#C5A15B] focus:outline-none"
+                  className="w-full border border-hairline bg-ivory p-3 text-sm text-charcoal focus:border-teal focus:outline-none"
                 />
               </div>
 
@@ -504,7 +513,7 @@ export const AssetStudio: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => showToast('success', 'تم حفظ تعديلات الشريحة في المتصفح بنجاح.')}
-                  className="bg-[#191919] px-5 py-2 text-xs font-medium text-[#FAF9F6] hover:bg-[#C5A15B]"
+                  className="bg-emerald px-5 py-2 text-xs font-medium text-ivory transition-colors hover:bg-teal"
                 >
                   تأكيد الحفظ
                 </button>
@@ -516,19 +525,19 @@ export const AssetStudio: React.FC = () => {
 
       {/* Confirmation Modal for Full Reset */}
       {confirmResetOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md border border-[#E7E4DE] bg-[#FFFFFF] p-6 shadow-xl">
-            <h3 className="font-display text-base font-bold text-[#191919]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-emerald-deep/55 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md border border-hairline bg-white p-6 shadow-xl">
+            <h3 className="font-display text-base font-bold text-emerald">
               تأكيد إعادة ضبط العرض إلى الإعدادات الافتراضية
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-[#525252]">
+            <p className="mt-2 text-xs leading-relaxed text-muted">
               سيؤدي هذا الإجراء إلى حذف كافة الصور المرفوعة والتعديلات النصية على أسماء الطلاب والمشرف والشرائح، والعودة إلى الحالة الافتراضية للعرض. هل ترغب في المتابعة؟
             </p>
             <div className="mt-5 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(false)}
-                className="border border-[#E7E4DE] bg-[#FAF9F6] px-4 py-2 text-xs font-medium text-[#191919] hover:border-[#C5A15B]"
+                className="border border-hairline bg-ivory px-4 py-2 text-xs font-medium text-charcoal hover:border-teal"
               >
                 إلغاء
               </button>
@@ -538,7 +547,7 @@ export const AssetStudio: React.FC = () => {
                   setConfirmResetOpen(false);
                   void resetEntirePresentation();
                 }}
-                className="bg-red-700 px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-red-800"
+                className="bg-red-700 px-4 py-2 text-xs font-medium text-white hover:bg-red-800"
               >
                 نعم، إعادة الضبط بالكامل
               </button>
@@ -589,21 +598,21 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
-      className={`flex flex-col justify-between border bg-[#FFFFFF] p-5 transition-colors ${
+      className={`flex flex-col justify-between border bg-white p-5 transition-colors ${
         isDragOver
-          ? 'border-[#C5A15B] bg-[#FAF9F6]'
+          ? 'border-bronze bg-ivory'
           : isFocused
-          ? 'border-[#C5A15B] ring-1 ring-[#C5A15B]'
-          : 'border-[#E7E4DE]'
+          ? 'border-bronze ring-1 ring-bronze'
+          : 'border-hairline'
       }`}
     >
       <div>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="font-display text-sm font-bold text-[#191919]">{slot.name}</h3>
-            <p className="mt-0.5 text-xs text-[#737373]">{slot.description}</p>
+            <h3 className="font-display text-sm font-bold text-emerald">{slot.name}</h3>
+            <p className="mt-0.5 text-xs text-muted">{slot.description}</p>
           </div>
-          <span className="shrink-0 text-[11px] font-medium text-[#C5A15B] tabular-nums">
+          <span className="shrink-0 text-[11px] font-medium text-bronze tabular-nums">
             شريحة {slot.slideNumbers.join('، ')}
           </span>
         </div>
@@ -611,7 +620,7 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
         {/* Preview / Drop Area */}
         <label
           htmlFor={inputId}
-          className="mt-4 flex h-44 w-full cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-[#D8C08D] bg-[#FAF9F6] text-center transition-colors hover:border-[#C5A15B]"
+          className="mt-4 flex h-44 w-full cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-bronze/55 bg-ivory text-center transition-colors hover:border-teal"
         >
           {stored ? (
             <img
@@ -621,11 +630,11 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
             />
           ) : (
             <div className="space-y-2 px-4">
-              <Upload className="mx-auto h-6 w-6 text-[#C5A15B]" />
-              <p className="font-display text-xs font-medium text-[#191919]">
+              <Upload className="mx-auto h-6 w-6 text-bronze" />
+              <p className="font-display text-xs font-medium text-emerald">
                 {isBusy ? 'جاري تحسين وحفظ الصورة...' : slot.placeholderPrompt}
               </p>
-              <p className="text-[11px] text-[#737373]">
+              <p className="text-[11px] text-muted">
                 اسحب الصورة وأفلتها هنا أو اضغط للاختيار (JPG · PNG · WebP · SVG)
               </p>
             </div>
@@ -645,8 +654,8 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
       </div>
 
       {/* Footer Actions */}
-      <div className="mt-4 flex items-center justify-between border-t border-[#F1F0EC] pt-3 text-xs">
-        <span className="truncate max-w-[165px] text-[#737373] tabular-nums">
+      <div className="mt-4 flex items-center justify-between border-t border-softgray pt-3 text-xs">
+        <span className="truncate max-w-[165px] text-muted tabular-nums">
           {stored
             ? `${stored.fileName} (${sizeKb} KB)`
             : 'تُعرض حالياً كإطار Placeholder'}
@@ -654,7 +663,7 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
         <div className="flex items-center gap-2">
           <label
             htmlFor={inputId}
-            className="cursor-pointer border border-[#E7E4DE] bg-[#FAF9F6] px-2.5 py-1 font-medium text-[#191919] hover:border-[#C5A15B]"
+            className="cursor-pointer border border-hairline bg-ivory px-2.5 py-1 font-medium text-charcoal transition-colors hover:border-teal hover:text-emerald"
           >
             {stored ? 'استبدال' : 'رفع صورة'}
           </label>
@@ -662,7 +671,7 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
             <button
               type="button"
               onClick={onRemove}
-              className="inline-flex items-center gap-1 border border-[#E7E4DE] px-2.5 py-1 text-[#737373] hover:border-red-300 hover:text-red-700"
+              className="inline-flex items-center gap-1 border border-hairline px-2.5 py-1 text-muted hover:border-red-300 hover:text-red-700"
               title="حذف وإعادة الإطار الافتراضي"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -681,12 +690,12 @@ const FieldInput: React.FC<{
   onChange: (value: string) => void;
 }> = ({ label, value, onChange }) => (
   <div>
-    <label className="mb-1.5 block text-xs font-medium text-[#737373]">{label}</label>
+    <label className="mb-1.5 block text-xs font-medium text-muted">{label}</label>
     <input
       type="text"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-2 text-sm text-[#191919] focus:border-[#C5A15B] focus:outline-none"
+      className="w-full border border-hairline bg-ivory px-3 py-2 text-sm text-charcoal focus:border-teal focus:outline-none"
     />
   </div>
 );

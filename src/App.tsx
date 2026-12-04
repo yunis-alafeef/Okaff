@@ -166,11 +166,11 @@ const PresentationEngine: React.FC = () => {
   }
 
   return (
-    <div className="relative h-full w-full select-none bg-[#FAF9F6]">
+    <div className="relative h-full w-full select-none bg-ivory">
       {mode === 'studio' ? (
         <Suspense
           fallback={
-            <div className="flex h-screen items-center justify-center bg-[#FAF9F6] text-sm text-[#737373]">
+            <div className="flex h-screen items-center justify-center bg-ivory text-sm text-muted">
               جاري فتح استوديو العرض...
             </div>
           }
@@ -182,7 +182,7 @@ const PresentationEngine: React.FC = () => {
           <div
             onMouseMove={revealHud}
             onTouchStart={revealHud}
-            className="no-print relative flex h-screen w-screen overflow-hidden bg-[#F1F0EC]"
+            className="no-print relative flex h-screen w-screen overflow-hidden bg-softgray"
           >
             <div className="relative h-full flex-1 overflow-hidden">
               <SlideStage onUserActivity={revealHud} />
@@ -205,15 +205,15 @@ const PresentationEngine: React.FC = () => {
       {toast && (
         <div
           role="status"
-          className="no-print fixed bottom-6 left-6 z-[60] flex items-center gap-2.5 border border-[#E7E4DE] bg-[#FFFFFF] px-4 py-3 text-xs font-medium text-[#191919] shadow-lg"
+          className="no-print fixed bottom-6 left-6 z-[60] flex items-center gap-2.5 border border-bronze bg-white px-4 py-3 text-xs font-medium text-charcoal shadow-lg"
         >
           {toast.type === 'success' && (
-            <CheckCircle2 className="h-4 w-4 text-[#C5A15B]" />
+            <CheckCircle2 className="h-4 w-4 text-emerald" />
           )}
           {toast.type === 'error' && (
             <AlertCircle className="h-4 w-4 text-red-600" />
           )}
-          {toast.type === 'info' && <Info className="h-4 w-4 text-[#737373]" />}
+          {toast.type === 'info' && <Info className="h-4 w-4 text-teal" />}
           <span>{toast.message}</span>
         </div>
       )}

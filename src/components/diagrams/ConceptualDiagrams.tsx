@@ -1,19 +1,27 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import {
+  DiagramThemePalette,
+  EMERALD_TOKENS,
+  getDiagramPalette,
+} from '../../styles/themeTokens';
 import { DiagramKind } from '../../types/presentation';
 
 interface ConceptualDiagramProps {
   kind: DiagramKind;
   reducedMotion?: boolean;
+  darkSurface?: boolean;
   className?: string;
 }
 
 export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
   kind,
   reducedMotion = false,
+  darkSurface = false,
   className = '',
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
+  const palette = getDiagramPalette(darkSurface);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -62,9 +70,7 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
 
       const tl = gsap.timeline({ defaults: { ease: 'power3.out', force3D: true } });
 
-      // Diagram-specific Keynote choreography
       if (kind === 'waterfall-path') {
-        // Sequential stair-step waterfall cascade: Node 0 -> Path 0 -> Node 1 -> Path 1 ...
         nodes.forEach((node, idx) => {
           const t = idx * 0.16;
           tl.fromTo(
@@ -86,7 +92,6 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
           tl.fromTo(labels, { opacity: 0 }, { opacity: 1, duration: 0.35, stagger: 0.06 }, 0.35);
         }
       } else if (kind === 'feasibility-triad') {
-        // 3 interlocking circles glide inward from 3 vertices to lock onto center seal
         const top = el.querySelector('.diag-triad-top');
         const right = el.querySelector('.diag-triad-right');
         const left = el.querySelector('.diag-triad-left');
@@ -111,7 +116,6 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
           tl.fromTo(labels, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.06 }, 0.42);
         }
       } else if (kind === 'analysis-funnel' || kind === 'general-dfd' || kind === 'three-chapters-link') {
-        // Ordered RTL pipeline build: node[i] -> path[i] + arrow[i] -> node[i+1]
         nodes.forEach((node, idx) => {
           const t = idx * 0.18;
           tl.fromTo(
@@ -133,7 +137,6 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
           tl.fromTo(labels, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.05 }, 0.3);
         }
       } else if (kind === 'hypothetical-dfd') {
-        // 7-step animated Data Flow trace: Step 1..7 + progressive path drawing
         nodes.forEach((node, idx) => {
           const t = idx * 0.14;
           tl.fromTo(
@@ -152,7 +155,6 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
           }
         });
       } else {
-        // Radial / Hub / Layered / Convergence diagrams
         if (core.length > 0) {
           tl.fromTo(
             core,
@@ -230,14 +232,12 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
         }
       }
 
-      // Restore dashed patterns on dashed reference paths after draw-in completes
       paths.forEach((path) => {
         if (path.dataset.dash) {
           tl.set(path, { strokeDasharray: path.dataset.dash }, '+=0');
         }
       });
 
-      // Live Data Flow pulse stream (only on DFD / Hub / Interaction diagrams; auto-reverted cleanly on slide exit)
       if (flowStreams.length > 0) {
         tl.fromTo(
           flowStreams,
@@ -261,25 +261,25 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
 
   return (
     <div ref={rootRef} className={`w-full h-full select-none ${className}`}>
-      {kind === 'scattered-to-unified' && <ScatteredToUnifiedDiagram />}
-      {kind === 'digital-waqf-hub' && <DigitalWaqfHubDiagram />}
-      {kind === 'waqf-parties' && <WaqfPartiesDiagram />}
-      {kind === 'waterfall-path' && <WaterfallPathDiagram />}
-      {kind === 'feasibility-triad' && <FeasibilityTriadDiagram />}
-      {kind === 'analysis-funnel' && <AnalysisFunnelDiagram />}
-      {kind === 'user-platform-interaction' && <UserPlatformInteractionDiagram />}
-      {kind === 'conceptual-platform-map' && <ConceptualPlatformMapDiagram />}
-      {kind === 'core-processes-map' && <CoreProcessesMapDiagram />}
-      {kind === 'general-dfd' && <GeneralDfdDiagram />}
-      {kind === 'hypothetical-dfd' && <HypotheticalDfdDiagram />}
-      {kind === 'three-chapters-link' && <ThreeChaptersLinkDiagram />}
-      {kind === 'closing-convergence' && <ClosingConvergenceDiagram />}
+      {kind === 'scattered-to-unified' && <ScatteredToUnifiedDiagram p={palette} />}
+      {kind === 'digital-waqf-hub' && <DigitalWaqfHubDiagram p={palette} dark={darkSurface} />}
+      {kind === 'waqf-parties' && <WaqfPartiesDiagram p={palette} />}
+      {kind === 'waterfall-path' && <WaterfallPathDiagram p={palette} />}
+      {kind === 'feasibility-triad' && <FeasibilityTriadDiagram p={palette} />}
+      {kind === 'analysis-funnel' && <AnalysisFunnelDiagram p={palette} dark={darkSurface} />}
+      {kind === 'user-platform-interaction' && <UserPlatformInteractionDiagram p={palette} />}
+      {kind === 'conceptual-platform-map' && <ConceptualPlatformMapDiagram p={palette} dark={darkSurface} />}
+      {kind === 'core-processes-map' && <CoreProcessesMapDiagram p={palette} />}
+      {kind === 'general-dfd' && <GeneralDfdDiagram p={palette} />}
+      {kind === 'hypothetical-dfd' && <HypotheticalDfdDiagram p={palette} />}
+      {kind === 'three-chapters-link' && <ThreeChaptersLinkDiagram p={palette} />}
+      {kind === 'closing-convergence' && <ClosingConvergenceDiagram p={palette} dark={darkSurface} />}
     </div>
   );
 };
 
 // Slide 5: Elements move from scattered positions to unified center
-const ScatteredToUnifiedDiagram: React.FC = () => {
+const ScatteredToUnifiedDiagram: React.FC<{ p: DiagramThemePalette }> = ({ p }) => {
   const cx = 440;
   const cy = 200;
   const nodes = [
@@ -298,8 +298,8 @@ const ScatteredToUnifiedDiagram: React.FC = () => {
         cy={cy}
         r="138"
         fill="none"
-        stroke="#E7E4DE"
-        strokeWidth="1.2"
+        stroke={EMERALD_TOKENS.softGray}
+        strokeWidth="1.4"
         data-dash="5 5"
         className="diag-path"
       />
@@ -310,26 +310,26 @@ const ScatteredToUnifiedDiagram: React.FC = () => {
           y1={cy}
           x2={n.x}
           y2={n.y}
-          stroke="#C5A15B"
-          strokeWidth="1.6"
+          stroke={p.lineActive}
+          strokeWidth="1.7"
           className="diag-path"
         />
       ))}
 
       <g className="diag-core">
-        <circle cx={cx} cy={cy} r="76" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2.2" />
-        <text x={cx} y={cy - 6} textAnchor="middle" fill="#191919" fontSize="16" fontWeight="700" className="font-display">
+        <circle cx={cx} cy={cy} r="76" fill={EMERALD_TOKENS.emerald} stroke={EMERALD_TOKENS.bronze} strokeWidth="2.2" />
+        <text x={cx} y={cy - 6} textAnchor="middle" fill={EMERALD_TOKENS.ivory} fontSize="16" fontWeight="700" className="font-display">
           المنصة الرقمية
         </text>
-        <text x={cx} y={cy + 18} textAnchor="middle" fill="#C5A15B" fontSize="13" fontWeight="600" className="font-display">
+        <text x={cx} y={cy + 18} textAnchor="middle" fill={EMERALD_TOKENS.bronzeSoft} fontSize="13" fontWeight="600" className="font-display">
           التصور المترابط
         </text>
       </g>
 
       {nodes.map((n) => (
         <g key={n.label} className="diag-scatter" data-dx={n.dx} data-dy={n.dy}>
-          <rect x={n.x - 102} y={n.y - 24} width="204" height="48" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.5" />
-          <text x={n.x} y={n.y + 6} textAnchor="middle" fill="#191919" fontSize="14.5" fontWeight="600" className="font-display">
+          <rect x={n.x - 102} y={n.y - 24} width="204" height="48" rx="4" fill={p.nodeFill} stroke={EMERALD_TOKENS.teal} strokeWidth="1.4" />
+          <text x={n.x} y={n.y + 6} textAnchor="middle" fill={p.titleColor} fontSize="14.5" fontWeight="600" className="font-display">
             {n.label}
           </text>
         </g>
@@ -338,8 +338,8 @@ const ScatteredToUnifiedDiagram: React.FC = () => {
   );
 };
 
-// Slide 6: Digital Waqf Asset — Hypothetical property in center with 7 animated gold lines + data flow stream
-const DigitalWaqfHubDiagram: React.FC = () => {
+// Slide 6: Digital Waqf Asset — Rendered on Deep Emerald hero backdrop
+const DigitalWaqfHubDiagram: React.FC<{ p: DiagramThemePalette; dark: boolean }> = ({ p, dark }) => {
   const cx = 440;
   const cy = 205;
   const satellites = [
@@ -361,7 +361,7 @@ const DigitalWaqfHubDiagram: React.FC = () => {
             y1={cy}
             x2={s.x}
             y2={s.y}
-            stroke="#D8C08D"
+            stroke={dark ? EMERALD_TOKENS.teal : EMERALD_TOKENS.softGray}
             strokeWidth="2"
             className="diag-path"
           />
@@ -370,7 +370,7 @@ const DigitalWaqfHubDiagram: React.FC = () => {
             y1={cy}
             x2={s.x}
             y2={s.y}
-            stroke="#C5A15B"
+            stroke={EMERALD_TOKENS.bronze}
             strokeWidth="2.2"
             strokeDasharray="5 11"
             strokeLinecap="round"
@@ -380,29 +380,47 @@ const DigitalWaqfHubDiagram: React.FC = () => {
             cx={(cx + s.x) / 2}
             cy={(cy + s.y) / 2}
             r="3.5"
-            fill="#C5A15B"
+            fill={EMERALD_TOKENS.bronze}
             className="diag-arrow"
           />
         </g>
       ))}
 
       <g className="diag-core">
-        <rect x={cx - 108} y={cy - 54} width="216" height="108" rx="6" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2.4" />
-        <text x={cx} y={cy - 14} textAnchor="middle" fill="#C5A15B" fontSize="11.5" fontWeight="700">
+        <rect
+          x={cx - 108}
+          y={cy - 54}
+          width="216"
+          height="108"
+          rx="6"
+          fill={dark ? EMERALD_TOKENS.emeraldDeep : EMERALD_TOKENS.emerald}
+          stroke={EMERALD_TOKENS.bronze}
+          strokeWidth="2.4"
+        />
+        <text x={cx} y={cy - 14} textAnchor="middle" fill={EMERALD_TOKENS.bronzeSoft} fontSize="11.5" fontWeight="700">
           مثال افتراضي في المحور
         </text>
-        <text x={cx} y={cy + 10} textAnchor="middle" fill="#191919" fontSize="17" fontWeight="700" className="font-display">
+        <text x={cx} y={cy + 10} textAnchor="middle" fill={EMERALD_TOKENS.ivory} fontSize="17" fontWeight="700" className="font-display">
           العقار الوقفي الرقمي
         </text>
-        <text x={cx} y={cy + 34} textAnchor="middle" fill="#737373" fontSize="11.5" className="diag-label">
+        <text x={cx} y={cy + 34} textAnchor="middle" fill={EMERALD_TOKENS.mutedLight} fontSize="11.5" className="diag-label">
           محور الترابط الشامل
         </text>
       </g>
 
       {satellites.map((s, idx) => (
         <g key={s.label} className="diag-node">
-          <rect x={s.x - 105} y={s.y - 24} width="210" height="48" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.5" />
-          <text x={s.x} y={s.y + 5} textAnchor="middle" fill="#191919" fontSize="13.5" fontWeight="600" className="font-display">
+          <rect
+            x={s.x - 105}
+            y={s.y - 24}
+            width="210"
+            height="48"
+            rx="4"
+            fill={dark ? EMERALD_TOKENS.ivory : p.nodeFill}
+            stroke={EMERALD_TOKENS.bronze}
+            strokeWidth="1.4"
+          />
+          <text x={s.x} y={s.y + 5} textAnchor="middle" fill={EMERALD_TOKENS.emerald} fontSize="13.5" fontWeight="700" className="font-display">
             {String(idx + 1).padStart(2, '0')} · {s.label}
           </text>
         </g>
@@ -412,7 +430,7 @@ const DigitalWaqfHubDiagram: React.FC = () => {
 };
 
 // Slide 8: 6 Parties of the Waqf System
-const WaqfPartiesDiagram: React.FC = () => {
+const WaqfPartiesDiagram: React.FC<{ p: DiagramThemePalette }> = ({ p }) => {
   const parties = [
     { x: 670, y: 45, title: 'الواقف', role: 'منشئ الوقف ومحدد شروطه ومصارفه' },
     { x: 350, y: 45, title: 'الجهة المشرفة على الأوقاف', role: 'الإشراف التنظيمي والرقابة العامة' },
@@ -425,34 +443,34 @@ const WaqfPartiesDiagram: React.FC = () => {
   return (
     <svg viewBox="0 0 920 370" className="w-full h-full overflow-visible">
       <g className="diag-core">
-        <rect x="335" y="155" width="250" height="58" rx="4" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2" />
-        <text x="460" y="189" textAnchor="middle" fill="#191919" fontSize="15.5" fontWeight="700" className="font-display">
+        <rect x="335" y="155" width="250" height="58" rx="4" fill={EMERALD_TOKENS.emerald} stroke={EMERALD_TOKENS.bronze} strokeWidth="2" />
+        <text x="460" y="189" textAnchor="middle" fill={EMERALD_TOKENS.ivory} fontSize="15.5" fontWeight="700" className="font-display">
           المنظومة والأصل الوقفي
         </text>
       </g>
 
-      {parties.map((p) => {
-        const px = p.x + 110;
-        const py = p.y < 150 ? p.y + 66 : p.y;
-        const targetY = p.y < 150 ? 155 : 213;
+      {parties.map((party) => {
+        const px = party.x + 110;
+        const py = party.y < 150 ? party.y + 66 : party.y;
+        const targetY = party.y < 150 ? 155 : 213;
         return (
-          <g key={`link-${p.title}`}>
-            <line x1={px} y1={py} x2="460" y2={targetY} stroke="#D8C08D" strokeWidth="1.5" className="diag-path" />
+          <g key={`link-${party.title}`}>
+            <line x1={px} y1={py} x2="460" y2={targetY} stroke={EMERALD_TOKENS.teal} strokeWidth="1.5" className="diag-path" />
           </g>
         );
       })}
 
-      {parties.map((p, idx) => (
-        <g key={p.title} className="diag-node">
-          <rect x={p.x} y={p.y} width="220" height="66" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.5" />
-          <text x={p.x + 204} y={p.y + 24} textAnchor="start" fill="#C5A15B" fontSize="11.5" fontWeight="700" className="tabular-nums">
+      {parties.map((party, idx) => (
+        <g key={party.title} className="diag-node">
+          <rect x={party.x} y={party.y} width="220" height="66" rx="4" fill={p.nodeFill} stroke={EMERALD_TOKENS.softGray} strokeWidth="1.6" />
+          <text x={party.x + 204} y={party.y + 24} textAnchor="start" fill={EMERALD_TOKENS.bronze} fontSize="11.5" fontWeight="700" className="tabular-nums">
             0{idx + 1}
           </text>
-          <text x={p.x + 110} y={p.y + 26} textAnchor="middle" fill="#191919" fontSize="14.5" fontWeight="700" className="font-display">
-            {p.title}
+          <text x={party.x + 110} y={party.y + 26} textAnchor="middle" fill={EMERALD_TOKENS.emerald} fontSize="14.5" fontWeight="700" className="font-display">
+            {party.title}
           </text>
-          <text x={p.x + 110} y={p.y + 49} textAnchor="middle" fill="#737373" fontSize="11.5" className="diag-label">
-            {p.role}
+          <text x={party.x + 110} y={party.y + 49} textAnchor="middle" fill={p.subColor} fontSize="11.5" className="diag-label">
+            {party.role}
           </text>
         </g>
       ))}
@@ -461,7 +479,7 @@ const WaqfPartiesDiagram: React.FC = () => {
 };
 
 // Slide 13: Waterfall Model Cascade
-const WaterfallPathDiagram: React.FC = () => {
+const WaterfallPathDiagram: React.FC<{ p: DiagramThemePalette }> = ({ p }) => {
   const steps = [
     { num: '01', title: 'جمع وتحليل المتطلبات', note: 'نطاق المناقشة الحالية', current: true },
     { num: '02', title: 'تصميم النظام والمعمارية', note: 'مرحلة لاحقة', current: false },
@@ -481,8 +499,8 @@ const WaterfallPathDiagram: React.FC = () => {
               <path
                 d={`M ${x} ${y + 30} L ${x - 32} ${y + 30} L ${x - 32} ${y + 72}`}
                 fill="none"
-                stroke="#C5A15B"
-                strokeWidth="1.8"
+                stroke={EMERALD_TOKENS.bronze}
+                strokeWidth="1.9"
                 className="diag-path"
               />
             )}
@@ -493,17 +511,40 @@ const WaterfallPathDiagram: React.FC = () => {
                 width="210"
                 height="56"
                 rx="4"
-                fill={s.current ? '#FAF9F6' : '#FFFFFF'}
-                stroke={s.current ? '#C5A15B' : '#E7E4DE'}
-                strokeWidth={s.current ? '2' : '1.4'}
+                fill={s.current ? EMERALD_TOKENS.emerald : p.nodeFill}
+                stroke={s.current ? EMERALD_TOKENS.bronze : EMERALD_TOKENS.softGray}
+                strokeWidth={s.current ? '2' : '1.5'}
               />
-              <text x={x + 194} y={y + 24} textAnchor="start" fill="#C5A15B" fontSize="12" fontWeight="700" className="tabular-nums">
+              <text
+                x={x + 194}
+                y={y + 24}
+                textAnchor="start"
+                fill={s.current ? EMERALD_TOKENS.bronzeSoft : EMERALD_TOKENS.bronze}
+                fontSize="12"
+                fontWeight="700"
+                className="tabular-nums"
+              >
                 {s.num}
               </text>
-              <text x={x + 102} y={y + 26} textAnchor="middle" fill="#191919" fontSize="13.5" fontWeight="700" className="font-display">
+              <text
+                x={x + 102}
+                y={y + 26}
+                textAnchor="middle"
+                fill={s.current ? EMERALD_TOKENS.ivory : EMERALD_TOKENS.charcoal}
+                fontSize="13.5"
+                fontWeight="700"
+                className="font-display"
+              >
                 {s.title}
               </text>
-              <text x={x + 102} y={y + 45} textAnchor="middle" fill="#737373" fontSize="11" className="diag-label">
+              <text
+                x={x + 102}
+                y={y + 45}
+                textAnchor="middle"
+                fill={s.current ? EMERALD_TOKENS.mutedLight : p.subColor}
+                fontSize="11"
+                className="diag-label"
+              >
                 {s.note}
               </text>
             </g>
@@ -515,31 +556,31 @@ const WaterfallPathDiagram: React.FC = () => {
 };
 
 // Slide 17: Feasibility Triad (3 Interlocking Circles)
-const FeasibilityTriadDiagram: React.FC = () => {
+const FeasibilityTriadDiagram: React.FC<{ p: DiagramThemePalette }> = () => {
   return (
     <svg viewBox="0 0 540 360" className="w-full h-full overflow-visible">
-      <circle cx="270" cy="128" r="95" fill="#FAF9F6" fillOpacity="0.85" stroke="#C5A15B" strokeWidth="1.8" className="diag-triad-top" />
-      <circle cx="195" cy="238" r="95" fill="#FFFFFF" fillOpacity="0.82" stroke="#D8C08D" strokeWidth="1.8" className="diag-triad-left" />
-      <circle cx="345" cy="238" r="95" fill="#FFFFFF" fillOpacity="0.82" stroke="#D8C08D" strokeWidth="1.8" className="diag-triad-right" />
+      <circle cx="270" cy="128" r="95" fill={EMERALD_TOKENS.emerald} fillOpacity="0.1" stroke={EMERALD_TOKENS.emerald} strokeWidth="2" className="diag-triad-top" />
+      <circle cx="195" cy="238" r="95" fill={EMERALD_TOKENS.teal} fillOpacity="0.1" stroke={EMERALD_TOKENS.teal} strokeWidth="1.8" className="diag-triad-left" />
+      <circle cx="345" cy="238" r="95" fill={EMERALD_TOKENS.bronze} fillOpacity="0.1" stroke={EMERALD_TOKENS.bronze} strokeWidth="1.8" className="diag-triad-right" />
 
-      <text x="270" y="114" textAnchor="middle" fill="#191919" fontSize="15" fontWeight="700" className="font-display diag-label">
+      <text x="270" y="114" textAnchor="middle" fill={EMERALD_TOKENS.emerald} fontSize="15" fontWeight="700" className="font-display diag-label">
         الجدوى الفنية
       </text>
-      <text x="270" y="136" textAnchor="middle" fill="#737373" fontSize="11.5" className="diag-label">
+      <text x="270" y="136" textAnchor="middle" fill={EMERALD_TOKENS.mutedText} fontSize="11.5" className="diag-label">
         والتقنية
       </text>
 
-      <text x="172" y="254" textAnchor="middle" fill="#191919" fontSize="15" fontWeight="700" className="font-display diag-label">
+      <text x="172" y="254" textAnchor="middle" fill={EMERALD_TOKENS.emerald} fontSize="15" fontWeight="700" className="font-display diag-label">
         الجدوى التشغيلية
       </text>
 
-      <text x="368" y="254" textAnchor="middle" fill="#191919" fontSize="15" fontWeight="700" className="font-display diag-label">
+      <text x="368" y="254" textAnchor="middle" fill={EMERALD_TOKENS.charcoal} fontSize="15" fontWeight="700" className="font-display diag-label">
         الجدوى الاقتصادية
       </text>
 
       <g className="diag-arrow">
-        <circle cx="270" cy="202" r="34" fill="#FFFFFF" stroke="#C5A15B" strokeWidth="1.8" />
-        <text x="270" y="206" textAnchor="middle" fill="#C5A15B" fontSize="12" fontWeight="700" className="font-display">
+        <circle cx="270" cy="202" r="36" fill={EMERALD_TOKENS.emerald} stroke={EMERALD_TOKENS.bronze} strokeWidth="2" />
+        <text x="270" y="206" textAnchor="middle" fill={EMERALD_TOKENS.ivory} fontSize="11.5" fontWeight="700" className="font-display">
           صلاحية التنفيذ
         </text>
       </g>
@@ -547,8 +588,8 @@ const FeasibilityTriadDiagram: React.FC = () => {
   );
 };
 
-// Slide 18: Reality -> Gathering -> Analysis -> Requirements
-const AnalysisFunnelDiagram: React.FC = () => {
+// Slide 18: Reality -> Gathering -> Analysis -> Requirements (Dark Emerald Hero)
+const AnalysisFunnelDiagram: React.FC<{ p: DiagramThemePalette; dark: boolean }> = ({ p, dark }) => {
   const nodes = [
     { x: 685, num: '01', title: 'الواقع الحالي', sub: 'تشخيص التحديات' },
     { x: 465, num: '02', title: 'جمع المعلومات', sub: 'مقابلات · استبيانات · معاينة' },
@@ -559,39 +600,89 @@ const AnalysisFunnelDiagram: React.FC = () => {
     <svg viewBox="0 0 880 210" className="w-full h-full overflow-visible">
       {[685, 465, 245].map((x, idx) => (
         <g key={idx}>
-          <line x1={x} y1="105" x2={x - 34} y2="105" stroke="#C5A15B" strokeWidth="2" className="diag-path" />
-          <polygon points={`${x - 28},99 ${x - 38},105 ${x - 28},111`} fill="#C5A15B" className="diag-arrow" />
+          <line x1={x} y1="105" x2={x - 34} y2="105" stroke={EMERALD_TOKENS.bronze} strokeWidth="2.2" className="diag-path" />
+          <polygon points={`${x - 28},99 ${x - 38},105 ${x - 28},111`} fill={EMERALD_TOKENS.bronze} className="diag-arrow" />
         </g>
       ))}
-      {nodes.map((n, i) => (
-        <g key={n.num} className="diag-node">
-          <rect
-            x={n.x}
-            y="42"
-            width="176"
-            height="126"
-            rx="4"
-            fill={i === 3 ? '#FAF9F6' : '#FFFFFF'}
-            stroke={i === 3 ? '#C5A15B' : '#E7E4DE'}
-            strokeWidth={i === 3 ? '2' : '1.4'}
-          />
-          <text x={n.x + 158} y="70" textAnchor="start" fill="#C5A15B" fontSize="12.5" fontWeight="700" className="tabular-nums">
-            {n.num}
-          </text>
-          <text x={n.x + 88} y="106" textAnchor="middle" fill="#191919" fontSize="16" fontWeight="700" className="font-display">
-            {n.title}
-          </text>
-          <text x={n.x + 88} y="136" textAnchor="middle" fill="#737373" fontSize="11.5" className="diag-label">
-            {n.sub}
-          </text>
-        </g>
-      ))}
+      {nodes.map((n, i) => {
+        const isLast = i === 3;
+        return (
+          <g key={n.num} className="diag-node">
+            <rect
+              x={n.x}
+              y="42"
+              width="176"
+              height="126"
+              rx="4"
+              fill={
+                dark
+                  ? isLast
+                    ? EMERALD_TOKENS.ivory
+                    : EMERALD_TOKENS.emeraldDeep
+                  : isLast
+                  ? EMERALD_TOKENS.emerald
+                  : p.nodeFill
+              }
+              stroke={isLast ? EMERALD_TOKENS.bronze : EMERALD_TOKENS.teal}
+              strokeWidth={isLast ? '2.2' : '1.5'}
+            />
+            <text
+              x={n.x + 158}
+              y="70"
+              textAnchor="start"
+              fill={EMERALD_TOKENS.bronze}
+              fontSize="12.5"
+              fontWeight="700"
+              className="tabular-nums"
+            >
+              {n.num}
+            </text>
+            <text
+              x={n.x + 88}
+              y="106"
+              textAnchor="middle"
+              fill={
+                dark
+                  ? isLast
+                    ? EMERALD_TOKENS.emerald
+                    : EMERALD_TOKENS.ivory
+                  : isLast
+                  ? EMERALD_TOKENS.ivory
+                  : EMERALD_TOKENS.charcoal
+              }
+              fontSize="16"
+              fontWeight="700"
+              className="font-display"
+            >
+              {n.title}
+            </text>
+            <text
+              x={n.x + 88}
+              y="136"
+              textAnchor="middle"
+              fill={
+                dark
+                  ? isLast
+                    ? EMERALD_TOKENS.mutedText
+                    : EMERALD_TOKENS.mutedLight
+                  : isLast
+                  ? EMERALD_TOKENS.mutedLight
+                  : p.subColor
+              }
+              fontSize="11.5"
+              className="diag-label"
+            >
+              {n.sub}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 };
 
 // Slide 24: Simplified Conceptual User-Platform Interaction
-const UserPlatformInteractionDiagram: React.FC = () => {
+const UserPlatformInteractionDiagram: React.FC<{ p: DiagramThemePalette }> = ({ p }) => {
   const users = [
     { y: 36, title: 'الإدارة والجهة المشرفة' },
     { y: 108, title: 'النظار أو المتولون' },
@@ -622,15 +713,15 @@ const UserPlatformInteractionDiagram: React.FC = () => {
             <path
               d={d}
               fill="none"
-              stroke="#E9DDBF"
-              strokeWidth="1.4"
+              stroke={EMERALD_TOKENS.softGray}
+              strokeWidth="1.5"
               className="diag-path"
             />
             <path
               d={d}
               fill="none"
-              stroke="#C5A15B"
-              strokeWidth="1.6"
+              stroke={EMERALD_TOKENS.bronze}
+              strokeWidth="1.7"
               strokeDasharray="6 10"
               strokeLinecap="round"
               className="diag-flow-stream"
@@ -641,8 +732,8 @@ const UserPlatformInteractionDiagram: React.FC = () => {
 
       {users.map((u) => (
         <g key={u.title} className="diag-node">
-          <rect x="620" y={u.y} width="230" height="48" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.4" />
-          <text x="735" y={u.y + 29} textAnchor="middle" fill="#191919" fontSize="13.5" fontWeight="600" className="font-display">
+          <rect x="620" y={u.y} width="230" height="48" rx="4" fill={p.nodeFill} stroke={EMERALD_TOKENS.softGray} strokeWidth="1.5" />
+          <text x="735" y={u.y + 29} textAnchor="middle" fill={EMERALD_TOKENS.charcoal} fontSize="13.5" fontWeight="600" className="font-display">
             {u.title}
           </text>
         </g>
@@ -650,39 +741,65 @@ const UserPlatformInteractionDiagram: React.FC = () => {
 
       {zones.map((z) => (
         <g key={z.title} className="diag-node">
-          <rect x="30" y={z.y} width="270" height="64" rx="4" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="1.6" />
-          <text x="165" y={z.y + 37} textAnchor="middle" fill="#191919" fontSize="14.5" fontWeight="700" className="font-display">
+          <rect x="30" y={z.y} width="270" height="64" rx="4" fill={EMERALD_TOKENS.emerald} stroke={EMERALD_TOKENS.bronze} strokeWidth="1.6" />
+          <text x="165" y={z.y + 37} textAnchor="middle" fill={EMERALD_TOKENS.ivory} fontSize="14.5" fontWeight="700" className="font-display">
             {z.title}
           </text>
         </g>
       ))}
 
-      <text x="440" y="388" textAnchor="middle" fill="#737373" fontSize="11.5" className="diag-label">
+      <text x="440" y="388" textAnchor="middle" fill={p.subColor} fontSize="11.5" className="diag-label">
         مخطط مفاهيمي تحليلي مبسط يوضح التفاعل العام دون فرض صلاحيات تفصيلية غير موثقة
       </text>
     </svg>
   );
 };
 
-// Slide 25: General Conceptual Platform Architecture (5 Components)
-const ConceptualPlatformMapDiagram: React.FC = () => {
+// Slide 25: General Conceptual Platform Architecture (5 Components - Dark Emerald Hero)
+const ConceptualPlatformMapDiagram: React.FC<{ p: DiagramThemePalette; dark: boolean }> = ({ p, dark }) => {
   return (
     <svg viewBox="0 0 880 370" className="w-full h-full overflow-visible">
-      <line x1="440" y1="90" x2="440" y2="140" stroke="#C5A15B" strokeWidth="1.8" className="diag-path" />
-      <line x1="440" y1="215" x2="440" y2="265" stroke="#C5A15B" strokeWidth="1.8" className="diag-path" />
-      <line x1="440" y1="215" x2="170" y2="265" stroke="#C5A15B" strokeWidth="1.8" className="diag-path" />
-      <line x1="440" y1="215" x2="710" y2="265" stroke="#C5A15B" strokeWidth="1.8" className="diag-path" />
+      <line x1="440" y1="90" x2="440" y2="140" stroke={EMERALD_TOKENS.bronze} strokeWidth="2" className="diag-path" />
+      <line x1="440" y1="215" x2="440" y2="265" stroke={EMERALD_TOKENS.bronze} strokeWidth="2" className="diag-path" />
+      <line x1="440" y1="215" x2="170" y2="265" stroke={EMERALD_TOKENS.bronze} strokeWidth="2" className="diag-path" />
+      <line x1="440" y1="215" x2="710" y2="265" stroke={EMERALD_TOKENS.bronze} strokeWidth="2" className="diag-path" />
 
       <g className="diag-node">
-        <rect x="260" y="25" width="360" height="65" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.5" />
-        <text x="440" y="63" textAnchor="middle" fill="#191919" fontSize="16" fontWeight="700" className="font-display">
+        <rect
+          x="260"
+          y="25"
+          width="360"
+          height="65"
+          rx="4"
+          fill={dark ? EMERALD_TOKENS.emeraldDeep : p.nodeFill}
+          stroke={EMERALD_TOKENS.teal}
+          strokeWidth="1.6"
+        />
+        <text x="440" y="63" textAnchor="middle" fill={dark ? EMERALD_TOKENS.ivory : p.titleColor} fontSize="16" fontWeight="700" className="font-display">
           المستخدمون والأطراف المعنية
         </text>
       </g>
 
       <g className="diag-core">
-        <rect x="220" y="140" width="440" height="75" rx="4" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2" />
-        <text x="440" y="183" textAnchor="middle" fill="#191919" fontSize="17" fontWeight="700" className="font-display">
+        <rect
+          x="220"
+          y="140"
+          width="440"
+          height="75"
+          rx="4"
+          fill={dark ? EMERALD_TOKENS.ivory : EMERALD_TOKENS.emerald}
+          stroke={EMERALD_TOKENS.bronze}
+          strokeWidth="2.2"
+        />
+        <text
+          x="440"
+          y="183"
+          textAnchor="middle"
+          fill={dark ? EMERALD_TOKENS.emerald : EMERALD_TOKENS.ivory}
+          fontSize="17"
+          fontWeight="700"
+          className="font-display"
+        >
           طبقة الخدمات والعمليات الرئيسية
         </text>
       </g>
@@ -693,8 +810,25 @@ const ConceptualPlatformMapDiagram: React.FC = () => {
         { x: 50, title: 'المعلومات الجغرافية' },
       ].map((b) => (
         <g key={b.title} className="diag-node">
-          <rect x={b.x} y="265" width="240" height="72" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.5" />
-          <text x={b.x + 120} y="307" textAnchor="middle" fill="#191919" fontSize="15" fontWeight="700" className="font-display">
+          <rect
+            x={b.x}
+            y="265"
+            width="240"
+            height="72"
+            rx="4"
+            fill={dark ? EMERALD_TOKENS.emeraldDeep : p.nodeFill}
+            stroke={EMERALD_TOKENS.teal}
+            strokeWidth="1.6"
+          />
+          <text
+            x={b.x + 120}
+            y="307"
+            textAnchor="middle"
+            fill={dark ? EMERALD_TOKENS.ivory : p.titleColor}
+            fontSize="15"
+            fontWeight="700"
+            className="font-display"
+          >
             {b.title}
           </text>
         </g>
@@ -704,7 +838,7 @@ const ConceptualPlatformMapDiagram: React.FC = () => {
 };
 
 // Slide 26: 8 Core Processes Map
-const CoreProcessesMapDiagram: React.FC = () => {
+const CoreProcessesMapDiagram: React.FC<{ p: DiagramThemePalette }> = ({ p }) => {
   const items = [
     'إدارة الحسابات والصلاحيات',
     'إدارة الأوقاف والأصول',
@@ -719,8 +853,8 @@ const CoreProcessesMapDiagram: React.FC = () => {
   return (
     <svg viewBox="0 0 920 350" className="w-full h-full overflow-visible">
       <g className="diag-core">
-        <rect x="335" y="140" width="250" height="70" rx="4" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2" />
-        <text x="460" y="180" textAnchor="middle" fill="#191919" fontSize="16" fontWeight="700" className="font-display">
+        <rect x="335" y="140" width="250" height="70" rx="4" fill={EMERALD_TOKENS.emerald} stroke={EMERALD_TOKENS.bronze} strokeWidth="2" />
+        <text x="460" y="180" textAnchor="middle" fill={EMERALD_TOKENS.ivory} fontSize="16" fontWeight="700" className="font-display">
           نواة المنصة المقترحة
         </text>
       </g>
@@ -735,13 +869,13 @@ const CoreProcessesMapDiagram: React.FC = () => {
         const ty = isTop ? 140 : 210;
         return (
           <g key={label}>
-            <line x1="460" y1={ty} x2={px} y2={py} stroke="#D8C08D" strokeWidth="1.4" className="diag-path" />
+            <line x1="460" y1={ty} x2={px} y2={py} stroke={EMERALD_TOKENS.teal} strokeWidth="1.5" className="diag-path" />
             <g className="diag-node">
-              <rect x={x} y={y} width="190" height="60" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.4" />
-              <text x={x + 174} y={y + 22} textAnchor="start" fill="#C5A15B" fontSize="11" fontWeight="700" className="tabular-nums">
+              <rect x={x} y={y} width="190" height="60" rx="4" fill={p.nodeFill} stroke={EMERALD_TOKENS.softGray} strokeWidth="1.5" />
+              <text x={x + 174} y={y + 22} textAnchor="start" fill={EMERALD_TOKENS.bronze} fontSize="11" fontWeight="700" className="tabular-nums">
                 0{idx + 1}
               </text>
-              <text x={x + 95} y={y + 42} textAnchor="middle" fill="#191919" fontSize="13" fontWeight="600" className="font-display">
+              <text x={x + 95} y={y + 42} textAnchor="middle" fill={EMERALD_TOKENS.emerald} fontSize="13" fontWeight="600" className="font-display">
                 {label}
               </text>
             </g>
@@ -753,7 +887,7 @@ const CoreProcessesMapDiagram: React.FC = () => {
 };
 
 // Slide 27: General Data Flow Diagram (Users -> Processes -> Data Stores -> Output Info)
-const GeneralDfdDiagram: React.FC = () => {
+const GeneralDfdDiagram: React.FC<{ p: DiagramThemePalette }> = ({ p }) => {
   const boxes = [
     { x: 685, num: '01', title: 'المستخدمون', sub: 'مصدر الإدخالات والطلبات' },
     { x: 465, num: '02', title: 'العمليات', sub: 'معالجة وربط وتحقق' },
@@ -764,50 +898,53 @@ const GeneralDfdDiagram: React.FC = () => {
     <svg viewBox="0 0 880 230" className="w-full h-full overflow-visible">
       {[685, 465, 245].map((x, idx) => (
         <g key={idx}>
-          <line x1={x} y1="115" x2={x - 34} y2="115" stroke="#E9DDBF" strokeWidth="2.2" className="diag-path" />
+          <line x1={x} y1="115" x2={x - 34} y2="115" stroke={EMERALD_TOKENS.softGray} strokeWidth="2.2" className="diag-path" />
           <line
             x1={x}
             y1="115"
             x2={x - 34}
             y2="115"
-            stroke="#C5A15B"
+            stroke={EMERALD_TOKENS.bronze}
             strokeWidth="2.2"
             strokeDasharray="6 10"
             strokeLinecap="round"
             className="diag-flow-stream"
           />
-          <polygon points={`${x - 28},109 ${x - 38},115 ${x - 28},121`} fill="#C5A15B" className="diag-arrow" />
+          <polygon points={`${x - 28},109 ${x - 38},115 ${x - 28},121`} fill={EMERALD_TOKENS.bronze} className="diag-arrow" />
         </g>
       ))}
-      {boxes.map((b, i) => (
-        <g key={b.num} className="diag-node">
-          <rect
-            x={b.x}
-            y="45"
-            width="176"
-            height="140"
-            rx="4"
-            fill={i === 3 ? '#FAF9F6' : '#FFFFFF'}
-            stroke={i === 3 ? '#C5A15B' : '#E7E4DE'}
-            strokeWidth={i === 3 ? '2' : '1.4'}
-          />
-          <text x={b.x + 158} y="74" textAnchor="start" fill="#C5A15B" fontSize="12.5" fontWeight="700" className="tabular-nums">
-            {b.num}
-          </text>
-          <text x={b.x + 88} y="116" textAnchor="middle" fill="#191919" fontSize="16.5" fontWeight="700" className="font-display">
-            {b.title}
-          </text>
-          <text x={b.x + 88} y="148" textAnchor="middle" fill="#737373" fontSize="12" className="diag-label">
-            {b.sub}
-          </text>
-        </g>
-      ))}
+      {boxes.map((b, i) => {
+        const isFinal = i === 3;
+        return (
+          <g key={b.num} className="diag-node">
+            <rect
+              x={b.x}
+              y="45"
+              width="176"
+              height="140"
+              rx="4"
+              fill={isFinal ? EMERALD_TOKENS.emerald : p.nodeFill}
+              stroke={isFinal ? EMERALD_TOKENS.bronze : EMERALD_TOKENS.softGray}
+              strokeWidth={isFinal ? '2' : '1.5'}
+            />
+            <text x={b.x + 158} y="74" textAnchor="start" fill={isFinal ? EMERALD_TOKENS.bronzeSoft : EMERALD_TOKENS.bronze} fontSize="12.5" fontWeight="700" className="tabular-nums">
+              {b.num}
+            </text>
+            <text x={b.x + 88} y="116" textAnchor="middle" fill={isFinal ? EMERALD_TOKENS.ivory : EMERALD_TOKENS.emerald} fontSize="16.5" fontWeight="700" className="font-display">
+              {b.title}
+            </text>
+            <text x={b.x + 88} y="148" textAnchor="middle" fill={isFinal ? EMERALD_TOKENS.mutedLight : p.subColor} fontSize="12" className="diag-label">
+              {b.sub}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 };
 
 // Slide 28: Analytical Data Flow Example (7-step animated SVG lines & live traveling stream)
-const HypotheticalDfdDiagram: React.FC = () => {
+const HypotheticalDfdDiagram: React.FC<{ p: DiagramThemePalette }> = ({ p }) => {
   const steps = [
     { x: 730, y: 40, num: '01', title: 'إدخال بيانات الأصل' },
     { x: 495, y: 40, num: '02', title: 'ربط الوثيقة' },
@@ -820,30 +957,28 @@ const HypotheticalDfdDiagram: React.FC = () => {
 
   return (
     <svg viewBox="0 0 940 315" className="w-full h-full overflow-visible">
-      {/* Row 1 connectors */}
       {[730, 495, 260].map((x, i) => (
         <g key={`r1-${i}`}>
-          <line x1={x} y1="80" x2={x - 42} y2="80" stroke="#E9DDBF" strokeWidth="2.2" className="diag-path" />
+          <line x1={x} y1="80" x2={x - 42} y2="80" stroke={EMERALD_TOKENS.softGray} strokeWidth="2.2" className="diag-path" />
           <line
             x1={x}
             y1="80"
             x2={x - 42}
             y2="80"
-            stroke="#C5A15B"
+            stroke={EMERALD_TOKENS.bronze}
             strokeWidth="2.2"
             strokeDasharray="6 10"
             strokeLinecap="round"
             className="diag-flow-stream"
           />
-          <polygon points={`${x - 36},75 ${x - 46},80 ${x - 36},85`} fill="#C5A15B" className="diag-arrow" />
+          <polygon points={`${x - 36},75 ${x - 46},80 ${x - 36},85`} fill={EMERALD_TOKENS.bronze} className="diag-arrow" />
         </g>
       ))}
 
-      {/* Bridge Step 4 -> Step 5 */}
       <path
         d="M 118 120 L 118 165 L 708 165 L 708 215"
         fill="none"
-        stroke="#E9DDBF"
+        stroke={EMERALD_TOKENS.softGray}
         strokeWidth="2"
         data-dash="5 4"
         className="diag-path"
@@ -851,49 +986,49 @@ const HypotheticalDfdDiagram: React.FC = () => {
       <path
         d="M 118 120 L 118 165 L 708 165 L 708 215"
         fill="none"
-        stroke="#C5A15B"
+        stroke={EMERALD_TOKENS.bronze}
         strokeWidth="2.2"
         strokeDasharray="6 10"
         strokeLinecap="round"
         className="diag-flow-stream"
       />
-      <polygon points="703,207 708,217 713,207" fill="#C5A15B" className="diag-arrow" />
+      <polygon points="703,207 708,217 713,207" fill={EMERALD_TOKENS.bronze} className="diag-arrow" />
 
-      {/* Row 2 connectors */}
       <g>
-        <line x1="615" y1="255" x2="572" y2="255" stroke="#E9DDBF" strokeWidth="2.2" className="diag-path" />
+        <line x1="615" y1="255" x2="572" y2="255" stroke={EMERALD_TOKENS.softGray} strokeWidth="2.2" className="diag-path" />
         <line
           x1="615"
           y1="255"
           x2="572"
           y2="255"
-          stroke="#C5A15B"
+          stroke={EMERALD_TOKENS.bronze}
           strokeWidth="2.2"
           strokeDasharray="6 10"
           strokeLinecap="round"
           className="diag-flow-stream"
         />
-        <polygon points="578,250 568,255 578,260" fill="#C5A15B" className="diag-arrow" />
+        <polygon points="578,250 568,255 578,260" fill={EMERALD_TOKENS.bronze} className="diag-arrow" />
       </g>
 
       <g>
-        <line x1="375" y1="255" x2="335" y2="255" stroke="#E9DDBF" strokeWidth="2.2" className="diag-path" />
+        <line x1="375" y1="255" x2="335" y2="255" stroke={EMERALD_TOKENS.softGray} strokeWidth="2.2" className="diag-path" />
         <line
           x1="375"
           y1="255"
           x2="335"
           y2="255"
-          stroke="#C5A15B"
+          stroke={EMERALD_TOKENS.bronze}
           strokeWidth="2.2"
           strokeDasharray="6 10"
           strokeLinecap="round"
           className="diag-flow-stream"
         />
-        <polygon points="341,250 331,255 341,260" fill="#C5A15B" className="diag-arrow" />
+        <polygon points="341,250 331,255 341,260" fill={EMERALD_TOKENS.bronze} className="diag-arrow" />
       </g>
 
       {steps.map((s) => {
         const w = s.wide ? 235 : 185;
+        const isLast = s.num === '07';
         return (
           <g key={s.num} className="diag-node">
             <rect
@@ -902,14 +1037,30 @@ const HypotheticalDfdDiagram: React.FC = () => {
               width={w}
               height="80"
               rx="4"
-              fill={s.num === '07' ? '#FAF9F6' : '#FFFFFF'}
-              stroke={s.num === '07' ? '#C5A15B' : '#E7E4DE'}
-              strokeWidth={s.num === '07' ? '2' : '1.4'}
+              fill={isLast ? EMERALD_TOKENS.emerald : p.nodeFill}
+              stroke={isLast ? EMERALD_TOKENS.bronze : EMERALD_TOKENS.softGray}
+              strokeWidth={isLast ? '2' : '1.5'}
             />
-            <text x={s.x + w - 18} y={s.y + 26} textAnchor="start" fill="#C5A15B" fontSize="12" fontWeight="700" className="tabular-nums">
+            <text
+              x={s.x + w - 18}
+              y={s.y + 26}
+              textAnchor="start"
+              fill={isLast ? EMERALD_TOKENS.bronzeSoft : EMERALD_TOKENS.bronze}
+              fontSize="12"
+              fontWeight="700"
+              className="tabular-nums"
+            >
               {s.num}
             </text>
-            <text x={s.x + w / 2} y={s.y + 54} textAnchor="middle" fill="#191919" fontSize="13.5" fontWeight="600" className="font-display">
+            <text
+              x={s.x + w / 2}
+              y={s.y + 54}
+              textAnchor="middle"
+              fill={isLast ? EMERALD_TOKENS.ivory : EMERALD_TOKENS.charcoal}
+              fontSize="13.5"
+              fontWeight="600"
+              className="font-display"
+            >
               {s.title}
             </text>
           </g>
@@ -920,7 +1071,7 @@ const HypotheticalDfdDiagram: React.FC = () => {
 };
 
 // Slide 29: Three Chapters Link
-const ThreeChaptersLinkDiagram: React.FC = () => {
+const ThreeChaptersLinkDiagram: React.FC<{ p: DiagramThemePalette }> = ({ p }) => {
   const chapters = [
     { x: 630, num: 'الفصل الأول', title: 'الخلفية النظرية والدراسات السابقة' },
     { x: 330, num: 'الفصل الثاني', title: 'الدراسة التمهيدية والمشكلة والأهداف والجدوى' },
@@ -928,37 +1079,56 @@ const ThreeChaptersLinkDiagram: React.FC = () => {
   ];
   return (
     <svg viewBox="0 0 920 220" className="w-full h-full overflow-visible">
-      <line x1="630" y1="110" x2="592" y2="110" stroke="#C5A15B" strokeWidth="2.2" className="diag-path" />
-      <polygon points="598,104 588,110 598,116" fill="#C5A15B" className="diag-arrow" />
-      <line x1="330" y1="110" x2="292" y2="110" stroke="#C5A15B" strokeWidth="2.2" className="diag-path" />
-      <polygon points="298,104 288,110 298,116" fill="#C5A15B" className="diag-arrow" />
+      <line x1="630" y1="110" x2="592" y2="110" stroke={EMERALD_TOKENS.bronze} strokeWidth="2.2" className="diag-path" />
+      <polygon points="598,104 588,110 598,116" fill={EMERALD_TOKENS.bronze} className="diag-arrow" />
+      <line x1="330" y1="110" x2="292" y2="110" stroke={EMERALD_TOKENS.bronze} strokeWidth="2.2" className="diag-path" />
+      <polygon points="298,104 288,110 298,116" fill={EMERALD_TOKENS.bronze} className="diag-arrow" />
 
-      {chapters.map((c, idx) => (
-        <g key={c.num} className="diag-node">
-          <rect
-            x={c.x}
-            y="40"
-            width="260"
-            height="140"
-            rx="4"
-            fill={idx === 2 ? '#FAF9F6' : '#FFFFFF'}
-            stroke={idx === 2 ? '#C5A15B' : '#E7E4DE'}
-            strokeWidth={idx === 2 ? '2' : '1.4'}
-          />
-          <text x={c.x + 240} y="74" textAnchor="start" fill="#C5A15B" fontSize="13" fontWeight="700" className="font-display">
-            {c.num}
-          </text>
-          <text x={c.x + 130} y="120" textAnchor="middle" fill="#191919" fontSize="14.5" fontWeight="700" className="font-display">
-            {c.title}
-          </text>
-        </g>
-      ))}
+      {chapters.map((c, idx) => {
+        const isLast = idx === 2;
+        return (
+          <g key={c.num} className="diag-node">
+            <rect
+              x={c.x}
+              y="40"
+              width="260"
+              height="140"
+              rx="4"
+              fill={isLast ? EMERALD_TOKENS.emerald : p.nodeFill}
+              stroke={isLast ? EMERALD_TOKENS.bronze : EMERALD_TOKENS.softGray}
+              strokeWidth={isLast ? '2' : '1.5'}
+            />
+            <text
+              x={c.x + 240}
+              y="74"
+              textAnchor="start"
+              fill={isLast ? EMERALD_TOKENS.bronzeSoft : EMERALD_TOKENS.bronze}
+              fontSize="13"
+              fontWeight="700"
+              className="font-display"
+            >
+              {c.num}
+            </text>
+            <text
+              x={c.x + 130}
+              y="120"
+              textAnchor="middle"
+              fill={isLast ? EMERALD_TOKENS.ivory : EMERALD_TOKENS.emerald}
+              fontSize="14.5"
+              fontWeight="700"
+              className="font-display"
+            >
+              {c.title}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 };
 
-// Slide 30: Closing Convergence
-const ClosingConvergenceDiagram: React.FC = () => {
+// Slide 30: Closing Convergence (Dark Emerald Hero Finale)
+const ClosingConvergenceDiagram: React.FC<{ p: DiagramThemePalette; dark: boolean }> = ({ p, dark }) => {
   const cx = 250;
   const cy = 175;
   const radius = 132;
@@ -971,17 +1141,24 @@ const ClosingConvergenceDiagram: React.FC = () => {
         cy={cy}
         r={radius}
         fill="none"
-        stroke="#E7E4DE"
+        stroke={dark ? EMERALD_TOKENS.teal : EMERALD_TOKENS.softGray}
         strokeWidth="1.5"
         data-dash="5 5"
         className="diag-path"
       />
       <g className="diag-core">
-        <circle cx={cx} cy={cy} r="58" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2.2" />
-        <text x={cx} y={cy - 4} textAnchor="middle" fill="#191919" fontSize="14" fontWeight="700" className="font-display">
+        <circle
+          cx={cx}
+          cy={cy}
+          r="58"
+          fill={dark ? EMERALD_TOKENS.emeraldDeep : EMERALD_TOKENS.emerald}
+          stroke={EMERALD_TOKENS.bronze}
+          strokeWidth="2.2"
+        />
+        <text x={cx} y={cy - 4} textAnchor="middle" fill={EMERALD_TOKENS.ivory} fontSize="14" fontWeight="700" className="font-display">
           الأصل الوقفي
         </text>
-        <text x={cx} y={cy + 16} textAnchor="middle" fill="#C5A15B" fontSize="12.5" fontWeight="600" className="font-display">
+        <text x={cx} y={cy + 16} textAnchor="middle" fill={EMERALD_TOKENS.bronzeSoft} fontSize="12.5" fontWeight="600" className="font-display">
           المنظومة الموحدة
         </text>
       </g>
@@ -999,13 +1176,22 @@ const ClosingConvergenceDiagram: React.FC = () => {
               y1={cy + Math.sin(angle) * 58}
               x2={nx}
               y2={ny}
-              stroke="#D8C08D"
+              stroke={EMERALD_TOKENS.bronze}
               strokeWidth="1.4"
               className="diag-path"
             />
             <g className="diag-scatter" data-dx={dx} data-dy={dy}>
-              <rect x={nx - 48} y={ny - 18} width="96" height="36" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.4" />
-              <text x={nx} y={ny + 5} textAnchor="middle" fill="#191919" fontSize="12.5" fontWeight="600" className="font-display">
+              <rect
+                x={nx - 48}
+                y={ny - 18}
+                width="96"
+                height="36"
+                rx="4"
+                fill={dark ? EMERALD_TOKENS.ivory : p.nodeFill}
+                stroke={EMERALD_TOKENS.bronze}
+                strokeWidth="1.4"
+              />
+              <text x={nx} y={ny + 5} textAnchor="middle" fill={EMERALD_TOKENS.emerald} fontSize="12.5" fontWeight="700" className="font-display">
                 {label}
               </text>
             </g>

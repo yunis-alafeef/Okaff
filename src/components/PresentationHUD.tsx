@@ -55,23 +55,23 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
       {/* Top Minimal Control Bar */}
       <div className="flex items-center justify-between px-6 pt-4">
         <div
-          className={`pointer-events-auto flex items-center gap-3 border border-[#E7E4DE] bg-[#FFFFFF]/92 px-4 py-2 shadow-sm backdrop-blur-md ${
+          className={`pointer-events-auto flex items-center gap-3 border border-hairline bg-white/95 px-4 py-2 shadow-sm backdrop-blur-md ${
             visible ? '' : 'pointer-events-none'
           }`}
         >
-          <span className="font-display text-xs font-bold text-[#C5A15B] tabular-nums">
+          <span className="font-display text-xs font-bold text-bronze tabular-nums">
             {currentSection.defaultStudentLabel}
           </span>
-          <span className="text-[#D4D4D4]">·</span>
-          <span className="text-xs font-medium text-[#191919]">{speakerName}</span>
-          <span className="hidden md:inline text-[#D4D4D4]">·</span>
-          <span className="hidden md:inline text-xs text-[#737373]">
+          <span className="text-hairline">·</span>
+          <span className="text-xs font-medium text-emerald">{speakerName}</span>
+          <span className="hidden md:inline text-hairline">·</span>
+          <span className="hidden md:inline text-xs text-muted">
             {currentSection.title}
           </span>
         </div>
 
         <div
-          className={`pointer-events-auto flex items-center gap-1.5 border border-[#E7E4DE] bg-[#FFFFFF]/92 p-1.5 shadow-sm backdrop-blur-md ${
+          className={`pointer-events-auto flex items-center gap-1.5 border border-hairline bg-white/95 p-1.5 shadow-sm backdrop-blur-md ${
             visible ? '' : 'pointer-events-none'
           }`}
         >
@@ -80,7 +80,7 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
           <button
             type="button"
             onClick={() => setOverviewOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:bg-[#FAF9F6] hover:text-[#C5A15B]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-charcoal transition-colors hover:bg-ivory hover:text-emerald"
             title="معاينة كافة الشرائح (Grid)"
           >
             <LayoutGrid className="h-3.5 w-3.5" />
@@ -91,7 +91,7 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
             href="?presenter=1"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:bg-[#FAF9F6] hover:text-[#C5A15B]"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-charcoal transition-colors hover:bg-ivory hover:text-emerald"
             title="فتح شاشة المتحدث في نافذة منفصلة"
           >
             <ExternalLink className="h-3.5 w-3.5" />
@@ -103,8 +103,8 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
             onClick={() => setSpeakerMode((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
               speakerMode
-                ? 'bg-[#191919] text-[#FAF9F6]'
-                : 'text-[#191919] hover:bg-[#FAF9F6] hover:text-[#C5A15B]'
+                ? 'border border-bronze bg-emerald text-ivory'
+                : 'text-charcoal hover:bg-ivory hover:text-emerald'
             }`}
             title="وضع المتحدث الجانبي للمراجعة (N)"
           >
@@ -115,7 +115,7 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
           <button
             type="button"
             onClick={() => setMode('studio')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:bg-[#FAF9F6] hover:text-[#C5A15B]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-charcoal transition-colors hover:bg-ivory hover:text-emerald"
             title="استوديو إدارة المحتوى والصور"
           >
             <FolderKanban className="h-3.5 w-3.5" />
@@ -125,11 +125,11 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
           <button
             type="button"
             onClick={toggleSound}
-            className="inline-flex items-center justify-center px-2.5 py-1.5 text-xs text-[#737373] transition-colors hover:text-[#191919]"
+            className="inline-flex items-center justify-center px-2.5 py-1.5 text-xs text-muted transition-colors hover:text-emerald"
             title={soundEnabled ? 'كتم صوت الانتقالات' : 'تفعيل صوت الانتقالات الخفيف'}
           >
             {soundEnabled ? (
-              <Volume2 className="h-3.5 w-3.5 text-[#C5A15B]" />
+              <Volume2 className="h-3.5 w-3.5 text-bronze" />
             ) : (
               <VolumeX className="h-3.5 w-3.5" />
             )}
@@ -138,7 +138,7 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
           <button
             type="button"
             onClick={onToggleFullscreen}
-            className="inline-flex items-center gap-1.5 border-r border-[#E7E4DE] pr-3 pl-2 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:text-[#C5A15B]"
+            className="inline-flex items-center gap-1.5 border-r border-hairline pr-3 pl-2 py-1.5 text-xs font-medium text-charcoal transition-colors hover:text-emerald"
             title="ملء الشاشة (F)"
           >
             {isFullscreen ? (
@@ -153,7 +153,7 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
       {/* Bottom Sleek Progress & Navigation Bar */}
       <div className="px-6 pb-4">
         <div
-          className={`pointer-events-auto mx-auto max-w-5xl border border-[#E7E4DE] bg-[#FFFFFF]/94 px-5 py-3 shadow-md backdrop-blur-md ${
+          className={`pointer-events-auto mx-auto max-w-5xl border border-hairline bg-white/95 px-5 py-3 shadow-md backdrop-blur-md ${
             visible ? '' : 'pointer-events-none'
           }`}
         >
@@ -174,10 +174,10 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
                     isSectionStart ? 'mr-1' : ''
                   } ${
                     isActive
-                      ? 'scale-y-125 bg-[#C5A15B]'
+                      ? 'scale-y-125 bg-bronze'
                       : isPassed
-                      ? 'bg-[#D8C08D]'
-                      : 'bg-[#F1F0EC] hover:bg-[#E7E4DE]'
+                      ? 'bg-teal'
+                      : 'bg-softgray hover:bg-hairline'
                   }`}
                 />
               );
@@ -195,12 +195,16 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
                     onClick={() => goToSlide(sec.slideRange[0] - 1)}
                     className={`whitespace-nowrap px-2.5 py-1 text-[11px] transition-colors ${
                       active
-                        ? 'border border-[#C5A15B] bg-[#FAF9F6] font-semibold text-[#191919]'
-                        : 'text-[#737373] hover:text-[#191919]'
+                        ? 'border border-bronze bg-emerald font-semibold text-ivory'
+                        : 'text-muted hover:text-emerald'
                     }`}
                   >
                     <span>{sec.defaultStudentLabel}</span>
-                    <span className="mx-1 text-[#C5A15B] tabular-nums">
+                    <span
+                      className={`mx-1 tabular-nums ${
+                        active ? 'text-bronze-soft' : 'text-bronze'
+                      }`}
+                    >
                       ({sec.slideRange[0]}–{sec.slideRange[1]})
                     </span>
                   </button>
@@ -209,14 +213,14 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
-              <span className="ml-2 font-display text-xs font-bold text-[#191919] tabular-nums">
+              <span className="ml-2 font-display text-xs font-bold text-emerald tabular-nums">
                 {String(currentSlideIndex + 1).padStart(2, '0')} / {slides.length}
               </span>
               <button
                 type="button"
                 onClick={prevSlide}
                 disabled={currentSlideIndex === 0}
-                className="inline-flex items-center gap-1 border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:border-[#C5A15B] disabled:opacity-40"
+                className="inline-flex items-center gap-1 border border-hairline bg-ivory px-3 py-1.5 text-xs font-medium text-charcoal transition-colors hover:border-teal disabled:opacity-40"
                 title="الشريحة السابقة (السهم الأيسر)"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -226,7 +230,7 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
                 type="button"
                 onClick={nextSlide}
                 disabled={currentSlideIndex === slides.length - 1}
-                className="inline-flex items-center gap-1 bg-[#191919] px-3.5 py-1.5 text-xs font-medium text-[#FAF9F6] transition-colors hover:bg-[#C5A15B] disabled:opacity-40"
+                className="inline-flex items-center gap-1 bg-emerald px-3.5 py-1.5 text-xs font-medium text-ivory transition-colors hover:bg-teal disabled:opacity-40"
                 title="الشريحة التالية (السهم الأيمن / Space)"
               >
                 <span>التالي</span>

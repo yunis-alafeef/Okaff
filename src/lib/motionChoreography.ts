@@ -10,6 +10,7 @@ export interface StageTransitionProfile {
   duration: number;
   ease: [number, number, number, number];
   goldBeam?: 'rtl' | 'ltr' | 'center' | 'vertical';
+  emeraldReveal?: 'curtain-rtl' | 'curtain-vertical' | 'iris';
   getVariants: (dirSign: number) => {
     initial: Record<string, string | number>;
     animate: Record<string, string | number>;

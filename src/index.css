@@ -1,16 +1,33 @@
 @import "tailwindcss";
 
+@theme {
+  --color-emerald: #123C35;
+  --color-emerald-deep: #0D2C27;
+  --color-emerald-elevated: #174840;
+  --color-teal: #286457;
+  --color-ivory: #F7F5EF;
+  --color-bronze: #B58B55;
+  --color-bronze-soft: #D5BA95;
+  --color-charcoal: #252B29;
+  --color-muted: #555E5B;
+  --color-softgray: #EAEAE5;
+  --color-hairline: #DCDAD3;
+}
+
 @layer base {
   :root {
-    --ivory-white: #FAF9F6;
+    --emerald-primary: #123C35;
+    --emerald-deep: #0D2C27;
+    --emerald-elevated: #174840;
+    --deep-teal: #286457;
+    --warm-ivory: #F7F5EF;
+    --premium-bronze: #B58B55;
+    --soft-bronze: #D5BA95;
+    --charcoal: #252B29;
+    --muted-ink: #555E5B;
     --pure-white: #FFFFFF;
-    --primary-gold: #C5A15B;
-    --champagne-gold: #D8C08D;
-    --light-gold: #E9DDBF;
-    --charcoal: #191919;
-    --secondary-text: #737373;
-    --soft-gray: #F1F0EC;
-    --border-gray: #E7E4DE;
+    --soft-gray: #EAEAE5;
+    --border-hairline: #DCDAD3;
     --font-display: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
     --font-body: 'IBM Plex Sans Arabic', 'Alexandria', sans-serif;
   }
@@ -21,7 +38,7 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: var(--ivory-white);
+    background-color: var(--warm-ivory);
     color: var(--charcoal);
     font-family: var(--font-body);
   }
@@ -43,18 +60,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Luxury architectural paper grain & subtle radial glow */
-.editorial-paper {
-  background-color: #FAF9F6;
+/* Warm Ivory Editorial Surface with subtle Emerald & Bronze radial depth */
+.ivory-luxury-paper {
+  background-color: var(--warm-ivory);
   background-image:
-    radial-gradient(circle at 12% 14%, rgba(216, 192, 141, 0.12) 0%, transparent 42%),
-    radial-gradient(circle at 88% 86%, rgba(197, 161, 91, 0.08) 0%, transparent 40%);
+    radial-gradient(circle at 12% 14%, rgba(40, 100, 87, 0.06) 0%, transparent 44%),
+    radial-gradient(circle at 88% 86%, rgba(181, 139, 85, 0.07) 0%, transparent 42%);
+}
+
+/* Deep Emerald Keynote Hero Surface */
+.emerald-luxury-paper {
+  background-color: var(--emerald-primary);
+  background-image:
+    radial-gradient(circle at 16% 18%, rgba(40, 100, 87, 0.55) 0%, transparent 52%),
+    radial-gradient(circle at 84% 84%, rgba(181, 139, 85, 0.12) 0%, transparent 45%),
+    linear-gradient(135deg, #123C35 0%, #0E312B 100%);
 }
 
 .editorial-grid-bg {
   background-image:
-    linear-gradient(to left, rgba(231, 228, 222, 0.45) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(231, 228, 222, 0.45) 1px, transparent 1px);
+    linear-gradient(to left, rgba(234, 234, 229, 0.55) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(234, 234, 229, 0.55) 1px, transparent 1px);
   background-size: 64px 64px;
 }
 
@@ -64,14 +90,14 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F1F0EC;
+  background: var(--soft-gray);
 }
 ::-webkit-scrollbar-thumb {
-  background: #D8C08D;
+  background: var(--deep-teal);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #C5A15B;
+  background: var(--premium-bronze);
 }
 
 /* GPU compositing & subtle Keynote motion helpers */
@@ -86,13 +112,13 @@
   perspective-origin: 50% 50%;
 }
 
-@keyframes gold-shimmer-sweep {
+@keyframes bronze-shimmer-sweep {
   0% {
     transform: translate3d(120%, 0, 0);
     opacity: 0;
   }
   25% {
-    opacity: 0.85;
+    opacity: 0.72;
   }
   100% {
     transform: translate3d(-120%, 0, 0);
@@ -100,18 +126,18 @@
   }
 }
 
-.gold-line-sweep {
+.bronze-line-sweep {
   position: relative;
   overflow: hidden;
 }
 
-.gold-line-sweep::after {
+.bronze-line-sweep::after {
   content: '';
   position: absolute;
   inset: 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
-  animation: gold-shimmer-sweep 2.8s cubic-bezier(0.22, 1, 0.36, 1) 0.5s 1 both;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(247, 245, 239, 0.7), transparent);
+  animation: bronze-shimmer-sweep 2.8s cubic-bezier(0.22, 1, 0.36, 1) 0.5s 1 both;
 }
 
 @keyframes subtle-ken-burns {
@@ -133,7 +159,7 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .gold-line-sweep::after,
+  .bronze-line-sweep::after,
   .cinematic-ken-burns {
     animation: none !important;
     transform: none !important;
@@ -151,7 +177,7 @@
   #root {
     height: auto !important;
     overflow: visible !important;
-    background: #FAF9F6 !important;
+    background: var(--warm-ivory) !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -169,4 +195,3 @@
     overflow: hidden;
   }
 }
-

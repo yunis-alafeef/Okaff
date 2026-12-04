@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { usePresentation } from '../context/PresentationContext';
 import { getSlideMotionSpec } from '../lib/motionChoreography';
+import { getSlideSurfaceMode } from '../styles/themeTokens';
 import { SlideCanvas } from './SlideCanvas';
 
 const STAGE_WIDTH = 1600;
@@ -35,6 +36,12 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
     () => sections.find((s) => s.id === currentSlide.sectionId) ?? sections[0],
     [sections, currentSlide.sectionId]
   );
+
+  const surfaceMode = useMemo(
+    () => getSlideSurfaceMode(currentSlide.id),
+    [currentSlide.id]
+  );
+  const isHeroEmerald = surfaceMode === 'emerald-hero';
 
   // Compute responsive 16:9 scale
   useEffect(() => {
@@ -90,7 +97,6 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
     };
   }, []);
 
-  // Keep scale synced cleanly when scale updates
   useEffect(() => {
     if (stageTiltRef.current) {
       stageTiltRef.current.style.transform = `scale(${scale})`;
@@ -152,7 +158,8 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
     }
   };
 
-  const goldBeam = !reducedMotion ? motionSpec.stage.goldBeam : undefined;
+  const bronzeBeam = !reducedMotion ? motionSpec.stage.goldBeam : undefined;
+  const emeraldTransitionSweep = !reducedMotion && isHeroEmerald;
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
@@ -162,7 +169,9 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
         onMouseLeave={handleMouseLeave}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="perspective-stage relative flex h-full w-full items-center justify-center overflow-hidden bg-[#F1F0EC]"
+        className={`perspective-stage relative flex h-full w-full items-center justify-center overflow-hidden transition-colors duration-700 ${
+          isHeroEmerald ? 'bg-emerald-deep' : 'bg-softgray'
+        }`}
       >
         {/* Scaled 16:9 Stage */}
         <div
@@ -172,9 +181,13 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
             height: STAGE_HEIGHT,
             transform: `scale(${scale})`,
             transformOrigin: 'center center',
-            transition: reducedMotion ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transition: reducedMotion
+              ? 'none'
+              : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
-          className="gpu-layer relative shrink-0 overflow-hidden bg-[#FAF9F6] shadow-[0_24px_80px_rgba(25,25,25,0.12)] ring-1 ring-[#E7E4DE]"
+          className={`gpu-layer relative shrink-0 overflow-hidden shadow-[0_28px_84px_rgba(18,60,53,0.18)] ring-1 ${
+            isHeroEmerald ? 'bg-emerald ring-teal/50' : 'bg-ivory ring-hairline'
+          }`}
         >
           <LayoutGroup id="waqf-keynote-stage">
             <AnimatePresence mode="sync" initial={false}>
@@ -200,30 +213,42 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
             </AnimatePresence>
           </LayoutGroup>
 
-          {/* Architectural Gold Transition Beam for Major Chapter / Story Shifts */}
-          {goldBeam && (
+          {/* Emerald Reveal Curtain on Dark Hero Pivots */}
+          {emeraldTransitionSweep && (
+            <motion.div
+              key={`emerald-reveal-${currentSlide.id}`}
+              aria-hidden="true"
+              initial={{ scaleX: 1, opacity: 0.42, transformOrigin: 'left center' }}
+              animate={{ scaleX: 0, opacity: 0, transformOrigin: 'left center' }}
+              transition={{ duration: 0.72, ease: [0.19, 1, 0.22, 1] }}
+              className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-l from-emerald-deep via-emerald to-teal/70"
+            />
+          )}
+
+          {/* Architectural Bronze Transition Beam */}
+          {bronzeBeam && (
             <motion.div
               key={`beam-${currentSlide.id}`}
               aria-hidden="true"
               initial={
-                goldBeam === 'vertical'
-                  ? { scaleX: 1, scaleY: 0, y: -450, opacity: 0.9 }
-                  : goldBeam === 'center'
-                  ? { scaleX: 0, opacity: 0.9 }
-                  : { x: goldBeam === 'rtl' ? 900 : -900, opacity: 0.85 }
+                bronzeBeam === 'vertical'
+                  ? { scaleX: 1, scaleY: 0, y: -450, opacity: 0.85 }
+                  : bronzeBeam === 'center'
+                  ? { scaleX: 0, opacity: 0.85 }
+                  : { x: bronzeBeam === 'rtl' ? 900 : -900, opacity: 0.8 }
               }
               animate={
-                goldBeam === 'vertical'
+                bronzeBeam === 'vertical'
                   ? { scaleY: 1, y: 900, opacity: 0 }
-                  : goldBeam === 'center'
+                  : bronzeBeam === 'center'
                   ? { scaleX: 1.15, opacity: 0 }
-                  : { x: goldBeam === 'rtl' ? -900 : 900, opacity: 0 }
+                  : { x: bronzeBeam === 'rtl' ? -900 : 900, opacity: 0 }
               }
               transition={{ duration: 0.85, ease: [0.19, 1, 0.22, 1] }}
               className={
-                goldBeam === 'vertical'
-                  ? 'pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-[#C5A15B] to-transparent'
-                  : 'pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[2px] -translate-x-1/2 bg-gradient-to-b from-transparent via-[#C5A15B] to-transparent'
+                bronzeBeam === 'vertical'
+                  ? 'pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-bronze to-transparent'
+                  : 'pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[2px] -translate-x-1/2 bg-gradient-to-b from-transparent via-bronze to-transparent'
               }
             />
           )}
@@ -236,10 +261,10 @@ export const SlideStage: React.FC<{ onUserActivity?: () => void }> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -14, scale: 0.98 }}
                 transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                className="pointer-events-none absolute top-6 left-1/2 z-30 -translate-x-1/2 border border-[#C5A15B] bg-[#FFFFFF]/95 px-6 py-2.5 shadow-sm backdrop-blur-xs"
+                className="pointer-events-none absolute top-6 left-1/2 z-30 -translate-x-1/2 border border-bronze bg-emerald px-6 py-2.5 shadow-md"
               >
-                <p className="font-display text-sm font-semibold text-[#191919]">
-                  انتقال المحور · {sectionBanner}
+                <p className="font-display text-sm font-semibold text-ivory">
+                  انتقال المحور · <span className="text-bronze-soft">{sectionBanner}</span>
                 </p>
               </motion.div>
             )}
