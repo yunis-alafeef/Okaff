@@ -52,6 +52,7 @@ export const AssetStudio: React.FC = () => {
   const [selectedSlideId, setSelectedSlideId] = useState<number>(1);
   const [dragOverSlotId, setDragOverSlotId] = useState<string | null>(null);
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
+  const [slotErrors, setSlotErrors] = useState<Record<string, string>>({});
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   useEffect(() => {
@@ -66,8 +67,17 @@ export const AssetStudio: React.FC = () => {
   const handleFileDrop = async (slotId: string, file?: File | null) => {
     if (!file) return;
     setBusySlotId(slotId);
+    setSlotErrors((prev) => {
+      if (!prev[slotId]) return prev;
+      const next = { ...prev };
+      delete next[slotId];
+      return next;
+    });
     try {
       await uploadAsset(slotId, file);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'تعذر رفع هذه الصورة.';
+      setSlotErrors((prev) => ({ ...prev, [slotId]: msg }));
     } finally {
       setBusySlotId(null);
     }
@@ -85,6 +95,7 @@ export const AssetStudio: React.FC = () => {
             isFocused={studioFocusSlotId === slot.id}
             isDragOver={dragOverSlotId === slot.id}
             isBusy={busySlotId === slot.id}
+            errorMessage={slotErrors[slot.id]}
             onDragOver={(e) => {
               e.preventDefault();
               setDragOverSlotId(slot.id);
@@ -571,6 +582,7 @@ interface AssetSlotCardProps {
   isFocused: boolean;
   isDragOver: boolean;
   isBusy: boolean;
+  errorMessage?: string;
   onDragOver: (e: React.DragEvent) => void;
   onDragLeave: () => void;
   onDrop: (e: React.DragEvent) => void;
@@ -584,6 +596,7 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
   isFocused,
   isDragOver,
   isBusy,
+  errorMessage,
   onDragOver,
   onDragLeave,
   onDrop,
@@ -619,7 +632,7 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
 
         <label
           htmlFor={inputId}
-          className="mt-4 flex h-44 w-full cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-gold/65 bg-pearl text-center transition-colors hover:border-emerald"
+          className="relative mt-4 flex h-44 w-full cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-gold/65 bg-pearl text-center transition-colors hover:border-emerald"
         >
           {stored ? (
             <img
@@ -633,17 +646,23 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
             <div className="space-y-2 px-4">
               <Upload className="mx-auto h-6 w-6 text-gold" />
               <p className="font-display text-xs font-medium text-emerald">
-                {isBusy ? 'جاري تحسين وحفظ الصورة...' : slot.placeholderPrompt}
+                {isBusy ? 'جاري ضغط وحفظ الصورة...' : slot.placeholderPrompt}
               </p>
               <p className="text-[11px] text-muted">
-                اسحب الصورة وأفلتها هنا أو اضغط للاختيار (JPG · PNG · WebP · SVG)
+                اسحب الصورة وأفلتها هنا أو اضغط للاختيار (ضغط تلقائي حتى 100 MB)
               </p>
+            </div>
+          )}
+          {isBusy && stored && (
+            <div className="absolute inset-0 flex items-center justify-center bg-royal/85 text-xs font-medium text-pearl">
+              جاري ضغط وتحديث الصورة...
             </div>
           )}
           <input
             id={inputId}
             type="file"
-            accept=".jpg,.jpeg,.png,.webp,.svg,image/jpeg,image/png,image/webp,image/svg+xml"
+            disabled={isBusy}
+            accept="image/*,.jpg,.jpeg,.png,.webp,.svg,.gif,.bmp,.avif"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -652,6 +671,11 @@ const AssetSlotCard: React.FC<AssetSlotCardProps> = ({
             }}
           />
         </label>
+        {errorMessage && (
+          <p className="mt-2 border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-medium text-red-700">
+            {errorMessage}
+          </p>
+        )}
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-hairline pt-3 text-xs">

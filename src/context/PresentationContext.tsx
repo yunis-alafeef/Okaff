@@ -356,11 +356,38 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
   const uploadAsset = useCallback(
     async (slotId: string, file: File) => {
       try {
-        const asset = await optimizeAndReadImageFile(file, slotId);
-        await saveStoredAsset(asset);
+        let asset = await optimizeAndReadImageFile(file, slotId);
+        let savedToDb = false;
+
+        try {
+          await saveStoredAsset(asset);
+          savedToDb = true;
+        } catch {
+          // Retry once with tighter dimensions & byte budget for strict browser storage quotas
+          asset = await optimizeAndReadImageFile(file, slotId, {
+            maxDimension: 1200,
+            maxOutputBytes: 600 * 1024,
+          });
+          try {
+            await saveStoredAsset(asset);
+            savedToDb = true;
+          } catch {
+            savedToDb = false;
+          }
+        }
+
         setAssets((prev) => ({ ...prev, [slotId]: asset }));
         syncChannelRef.current?.postMessage({ type: 'ASSETS_UPDATED' } satisfies SyncMessage);
-        showToast('success', 'تم رفع الصورة وحفظها بنجاح في الذاكرة المحلية.');
+
+        if (savedToDb) {
+          const kb = Math.max(1, Math.round(asset.sizeBytes / 1024));
+          showToast('success', `تم رفع الصورة وضغطها تلقائياً (${kb} KB) وحفظها بنجاح.`);
+        } else {
+          showToast(
+            'info',
+            'تم تجهيز الصورة وعرضها للجلسة الحالية (مساحة التخزين المحلية في المتصفح ممتلئة).'
+          );
+        }
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'حدث خطأ أثناء معالجة الصورة.';
