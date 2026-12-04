@@ -74,10 +74,99 @@
   background: #C5A15B;
 }
 
+/* GPU compositing & subtle Keynote motion helpers */
+.gpu-layer {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+}
+
+.perspective-stage {
+  perspective: 1800px;
+  perspective-origin: 50% 50%;
+}
+
+@keyframes gold-shimmer-sweep {
+  0% {
+    transform: translate3d(120%, 0, 0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-120%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.gold-line-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.gold-line-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  animation: gold-shimmer-sweep 2.8s cubic-bezier(0.22, 1, 0.36, 1) 0.5s 1 both;
+}
+
+@keyframes subtle-ken-burns {
+  0% {
+    transform: scale(1.01) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-0.6%, -0.4%, 0);
+  }
+}
+
+.cinematic-ken-burns {
+  animation: subtle-ken-burns 12s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  .gold-line-sweep::after,
+  .cinematic-ken-burns {
+    animation: none !important;
+    transform: none !important;
+  }
 }
+
+@page {
+  size: 1600px 900px;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #FAF9F6 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-deck {
+    display: block !important;
+  }
+  .print-slide-page {
+    width: 1600px;
+    height: 900px;
+    page-break-after: always;
+    break-after: page;
+    overflow: hidden;
+  }
+}
+

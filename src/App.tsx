@@ -3,16 +3,25 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
-import { AssetStudio } from './components/AssetStudio';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import { PresentationHUD } from './components/PresentationHUD';
-import { SlideOverviewDrawer } from './components/SlideOverviewDrawer';
+import { PresenterMode } from './components/PresenterMode';
+import { PrintDeckView } from './components/PrintDeckView';
 import { SlideStage } from './components/SlideStage';
-import { SpeakerPanel } from './components/SpeakerPanel';
 import { PresentationProvider, usePresentation } from './context/PresentationContext';
 
-const PresentationShell: React.FC = () => {
+// Lazy-load non-critical authoring & overview views for fast initial defense startup
+const AssetStudio = lazy(() =>
+  import('./components/AssetStudio').then((m) => ({ default: m.AssetStudio }))
+);
+const SlideOverviewDrawer = lazy(() =>
+  import('./components/SlideOverviewDrawer').then((m) => ({
+    default: m.SlideOverviewDrawer,
+  }))
+);
+
+const PresentationEngine: React.FC = () => {
   const {
     mode,
     slides,
@@ -24,6 +33,12 @@ const PresentationShell: React.FC = () => {
     prevSlide,
     toast,
   } = usePresentation();
+
+  const isStandalonePresenter = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return params.get('presenter') === '1';
+  }, []);
 
   // Controls hidden by default during presentation; appear on mouse move, touch, or Escape
   const [hudVisible, setHudVisible] = useState(false);
@@ -79,7 +94,7 @@ const PresentationShell: React.FC = () => {
       if (e.key === 'Escape') {
         if (overviewOpen) {
           setOverviewOpen(false);
-        } else {
+        } else if (!isStandalonePresenter) {
           setHudVisible((v) => !v);
         }
         return;
@@ -116,13 +131,17 @@ const PresentationShell: React.FC = () => {
           break;
         case 'f':
         case 'F':
-          e.preventDefault();
-          toggleFullscreen();
+          if (!isStandalonePresenter) {
+            e.preventDefault();
+            toggleFullscreen();
+          }
           break;
         case 'n':
         case 'N':
-          e.preventDefault();
-          setSpeakerMode((v) => !v);
+          if (!isStandalonePresenter) {
+            e.preventDefault();
+            setSpeakerMode((v) => !v);
+          }
           break;
       }
     };
@@ -132,6 +151,7 @@ const PresentationShell: React.FC = () => {
   }, [
     mode,
     overviewOpen,
+    isStandalonePresenter,
     setOverviewOpen,
     nextSlide,
     prevSlide,
@@ -141,34 +161,51 @@ const PresentationShell: React.FC = () => {
     setSpeakerMode,
   ]);
 
+  if (isStandalonePresenter) {
+    return <PresenterMode standalone />;
+  }
+
   return (
     <div className="relative h-full w-full select-none bg-[#FAF9F6]">
       {mode === 'studio' ? (
-        <AssetStudio />
-      ) : (
-        <div
-          onMouseMove={revealHud}
-          onTouchStart={revealHud}
-          className="relative flex h-screen w-screen overflow-hidden bg-[#F1F0EC]"
+        <Suspense
+          fallback={
+            <div className="flex h-screen items-center justify-center bg-[#FAF9F6] text-sm text-[#737373]">
+              جاري فتح استوديو العرض...
+            </div>
+          }
         >
-          <div className="relative flex-1 h-full overflow-hidden">
-            <SlideStage onUserActivity={revealHud} />
-            <PresentationHUD
-              visible={hudVisible || overviewOpen}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={toggleFullscreen}
-            />
+          <AssetStudio />
+        </Suspense>
+      ) : (
+        <>
+          <div
+            onMouseMove={revealHud}
+            onTouchStart={revealHud}
+            className="no-print relative flex h-screen w-screen overflow-hidden bg-[#F1F0EC]"
+          >
+            <div className="relative h-full flex-1 overflow-hidden">
+              <SlideStage onUserActivity={revealHud} />
+              <PresentationHUD
+                visible={hudVisible || overviewOpen}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={toggleFullscreen}
+              />
+            </div>
+            <PresenterMode />
+            <Suspense fallback={null}>
+              <SlideOverviewDrawer />
+            </Suspense>
           </div>
-          <SpeakerPanel />
-          <SlideOverviewDrawer />
-        </div>
+          <PrintDeckView />
+        </>
       )}
 
       {/* Global Feedback Toast */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-6 left-6 z-[60] flex items-center gap-2.5 border border-[#E7E4DE] bg-[#FFFFFF] px-4 py-3 text-xs font-medium text-[#191919] shadow-lg"
+          className="no-print fixed bottom-6 left-6 z-[60] flex items-center gap-2.5 border border-[#E7E4DE] bg-[#FFFFFF] px-4 py-3 text-xs font-medium text-[#191919] shadow-lg"
         >
           {toast.type === 'success' && (
             <CheckCircle2 className="h-4 w-4 text-[#C5A15B]" />
@@ -187,7 +224,7 @@ const PresentationShell: React.FC = () => {
 export default function App() {
   return (
     <PresentationProvider>
-      <PresentationShell />
+      <PresentationEngine />
     </PresentationProvider>
   );
 }

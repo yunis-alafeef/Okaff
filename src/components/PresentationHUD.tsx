@@ -2,13 +2,17 @@ import React from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   FolderKanban,
   LayoutGrid,
   Maximize2,
   Minimize2,
   Mic,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { usePresentation } from '../context/PresentationContext';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface PresentationHUDProps {
   visible: boolean;
@@ -32,6 +36,8 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
     speakerMode,
     setSpeakerMode,
     setMode,
+    soundEnabled,
+    toggleSound,
     getSpeakerNameForSection,
   } = usePresentation();
 
@@ -65,19 +71,32 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
         </div>
 
         <div
-          className={`pointer-events-auto flex items-center gap-2 border border-[#E7E4DE] bg-[#FFFFFF]/92 p-1.5 shadow-sm backdrop-blur-md ${
+          className={`pointer-events-auto flex items-center gap-1.5 border border-[#E7E4DE] bg-[#FFFFFF]/92 p-1.5 shadow-sm backdrop-blur-md ${
             visible ? '' : 'pointer-events-none'
           }`}
         >
+          <PWAInstallButton compact />
+
           <button
             type="button"
             onClick={() => setOverviewOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:bg-[#FAF9F6] hover:text-[#C5A15B]"
-            title="فهرس الشرائح المصغر"
+            title="معاينة كافة الشرائح (Grid)"
           >
             <LayoutGrid className="h-3.5 w-3.5" />
             <span>الشرائح</span>
           </button>
+
+          <a
+            href="?presenter=1"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:bg-[#FAF9F6] hover:text-[#C5A15B]"
+            title="فتح شاشة المتحدث في نافذة منفصلة"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span>نافذة المتحدث</span>
+          </a>
 
           <button
             type="button"
@@ -87,10 +106,10 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
                 ? 'bg-[#191919] text-[#FAF9F6]'
                 : 'text-[#191919] hover:bg-[#FAF9F6] hover:text-[#C5A15B]'
             }`}
-            title="وضع المتحدث (N)"
+            title="وضع المتحدث الجانبي للمراجعة (N)"
           >
             <Mic className="h-3.5 w-3.5" />
-            <span>وضع المتحدث</span>
+            <span>المتحدث</span>
           </button>
 
           <button
@@ -101,6 +120,19 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
           >
             <FolderKanban className="h-3.5 w-3.5" />
             <span>استوديو العرض</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleSound}
+            className="inline-flex items-center justify-center px-2.5 py-1.5 text-xs text-[#737373] transition-colors hover:text-[#191919]"
+            title={soundEnabled ? 'كتم صوت الانتقالات' : 'تفعيل صوت الانتقالات الخفيف'}
+          >
+            {soundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 text-[#C5A15B]" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" />
+            )}
           </button>
 
           <button
@@ -125,7 +157,6 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
             visible ? '' : 'pointer-events-none'
           }`}
         >
-          {/* 5-Section Segmented Progress Rail */}
           <div className="mb-3 grid grid-cols-[repeat(30,minmax(0,1fr))] gap-1">
             {slides.map((s, idx) => {
               const isActive = idx === currentSlideIndex;
@@ -143,7 +174,7 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
                     isSectionStart ? 'mr-1' : ''
                   } ${
                     isActive
-                      ? 'bg-[#C5A15B] scale-y-125'
+                      ? 'scale-y-125 bg-[#C5A15B]'
                       : isPassed
                       ? 'bg-[#D8C08D]'
                       : 'bg-[#F1F0EC] hover:bg-[#E7E4DE]'
@@ -153,7 +184,6 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
             })}
           </div>
 
-          {/* Section Indicator + Next / Prev Controls */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto">
               {sections.map((sec) => {
@@ -165,7 +195,7 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
                     onClick={() => goToSlide(sec.slideRange[0] - 1)}
                     className={`whitespace-nowrap px-2.5 py-1 text-[11px] transition-colors ${
                       active
-                        ? 'bg-[#FAF9F6] border border-[#C5A15B] font-semibold text-[#191919]'
+                        ? 'border border-[#C5A15B] bg-[#FAF9F6] font-semibold text-[#191919]'
                         : 'text-[#737373] hover:text-[#191919]'
                     }`}
                   >
@@ -178,7 +208,7 @@ export const PresentationHUD: React.FC<PresentationHUDProps> = ({
               })}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex shrink-0 items-center gap-2">
               <span className="ml-2 font-display text-xs font-bold text-[#191919] tabular-nums">
                 {String(currentSlideIndex + 1).padStart(2, '0')} / {slides.length}
               </span>

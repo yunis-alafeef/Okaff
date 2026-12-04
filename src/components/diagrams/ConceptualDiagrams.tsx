@@ -19,25 +19,36 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
     const el = rootRef.current;
     if (!el) return;
 
+    const allStaticTargets = el.querySelectorAll(
+      '.diag-node, .diag-arrow, .diag-label, .diag-scatter, .diag-core, .diag-triad-top, .diag-triad-right, .diag-triad-left'
+    );
+
     if (reducedMotion) {
-      gsap.set(
-        el.querySelectorAll('.diag-node, .diag-arrow, .diag-label, .diag-scatter'),
-        { opacity: 1, scale: 1, x: 0, y: 0 }
-      );
+      gsap.set(allStaticTargets, {
+        opacity: 1,
+        scale: 1,
+        x: 0,
+        y: 0,
+      });
       el.querySelectorAll<SVGGeometryElement>('.diag-path').forEach((p) => {
-        p.style.strokeDasharray = 'none';
+        p.style.strokeDasharray = p.dataset.dash ?? 'none';
         p.style.strokeDashoffset = '0';
         p.style.opacity = '1';
+      });
+      el.querySelectorAll<SVGGeometryElement>('.diag-flow-stream').forEach((p) => {
+        p.style.opacity = '0.45';
       });
       return;
     }
 
     const ctx = gsap.context(() => {
+      const core = el.querySelectorAll('.diag-core');
       const nodes = el.querySelectorAll('.diag-node');
       const scatters = el.querySelectorAll<SVGGElement>('.diag-scatter');
       const paths = el.querySelectorAll<SVGGeometryElement>('.diag-path');
       const arrows = el.querySelectorAll('.diag-arrow');
       const labels = el.querySelectorAll('.diag-label');
+      const flowStreams = el.querySelectorAll<SVGGeometryElement>('.diag-flow-stream');
 
       paths.forEach((path) => {
         try {
@@ -49,77 +60,197 @@ export const ConceptualDiagram: React.FC<ConceptualDiagramProps> = ({
         }
       });
 
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out', force3D: true } });
 
-      // 1. Nodes appear first
-      if (nodes.length > 0) {
-        tl.fromTo(
-          nodes,
-          { opacity: 0, scale: 0.92, y: 10 },
-          {
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            duration: 0.45,
-            stagger: 0.08,
-            transformOrigin: 'center center',
-          }
-        );
-      }
-
-      // Scattered-to-unified convergence animation (Slide 5)
-      if (scatters.length > 0) {
-        scatters.forEach((node, idx) => {
-          const dx = Number(node.dataset.dx ?? 0);
-          const dy = Number(node.dataset.dy ?? 0);
+      // Diagram-specific Keynote choreography
+      if (kind === 'waterfall-path') {
+        // Sequential stair-step waterfall cascade: Node 0 -> Path 0 -> Node 1 -> Path 1 ...
+        nodes.forEach((node, idx) => {
+          const t = idx * 0.16;
           tl.fromTo(
             node,
-            { opacity: 0, x: dx, y: dy, scale: 0.9 },
-            { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.75 },
-            0.12 + idx * 0.06
+            { opacity: 0, x: 24, y: -12 },
+            { opacity: 1, x: 0, y: 0, duration: 0.42 },
+            t
           );
+          const p = paths[idx];
+          if (p) {
+            tl.to(
+              p,
+              { strokeDashoffset: 0, opacity: 1, duration: 0.34, ease: 'power2.inOut' },
+              t + 0.16
+            );
+          }
         });
+        if (labels.length > 0) {
+          tl.fromTo(labels, { opacity: 0 }, { opacity: 1, duration: 0.35, stagger: 0.06 }, 0.35);
+        }
+      } else if (kind === 'feasibility-triad') {
+        // 3 interlocking circles glide inward from 3 vertices to lock onto center seal
+        const top = el.querySelector('.diag-triad-top');
+        const right = el.querySelector('.diag-triad-right');
+        const left = el.querySelector('.diag-triad-left');
+        if (top) {
+          tl.fromTo(top, { opacity: 0, y: -28, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.65 }, 0.05);
+        }
+        if (right) {
+          tl.fromTo(right, { opacity: 0, x: 26, y: 20, scale: 0.92 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.65 }, 0.16);
+        }
+        if (left) {
+          tl.fromTo(left, { opacity: 0, x: -26, y: 20, scale: 0.92 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.65 }, 0.27);
+        }
+        if (arrows.length > 0) {
+          tl.fromTo(
+            arrows,
+            { opacity: 0, scale: 0.6 },
+            { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.7)', transformOrigin: 'center center' },
+            0.55
+          );
+        }
+        if (labels.length > 0) {
+          tl.fromTo(labels, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.06 }, 0.42);
+        }
+      } else if (kind === 'analysis-funnel' || kind === 'general-dfd' || kind === 'three-chapters-link') {
+        // Ordered RTL pipeline build: node[i] -> path[i] + arrow[i] -> node[i+1]
+        nodes.forEach((node, idx) => {
+          const t = idx * 0.18;
+          tl.fromTo(
+            node,
+            { opacity: 0, x: 24, scale: 0.95 },
+            { opacity: 1, x: 0, scale: 1, duration: 0.44, transformOrigin: 'center center' },
+            t
+          );
+          const p = paths[idx];
+          const a = arrows[idx];
+          if (p) {
+            tl.to(p, { strokeDashoffset: 0, opacity: 1, duration: 0.3, ease: 'power2.inOut' }, t + 0.16);
+          }
+          if (a) {
+            tl.fromTo(a, { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.25, transformOrigin: 'center center' }, t + 0.34);
+          }
+        });
+        if (labels.length > 0) {
+          tl.fromTo(labels, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.05 }, 0.3);
+        }
+      } else if (kind === 'hypothetical-dfd') {
+        // 7-step animated Data Flow trace: Step 1..7 + progressive path drawing
+        nodes.forEach((node, idx) => {
+          const t = idx * 0.14;
+          tl.fromTo(
+            node,
+            { opacity: 0, scale: 0.92, y: 10 },
+            { opacity: 1, scale: 1, y: 0, duration: 0.4, transformOrigin: 'center center' },
+            t
+          );
+          const p = paths[idx];
+          const a = arrows[idx];
+          if (p) {
+            tl.to(p, { strokeDashoffset: 0, opacity: 1, duration: 0.32, ease: 'power2.inOut' }, t + 0.14);
+          }
+          if (a) {
+            tl.fromTo(a, { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.24, transformOrigin: 'center center' }, t + 0.32);
+          }
+        });
+      } else {
+        // Radial / Hub / Layered / Convergence diagrams
+        if (core.length > 0) {
+          tl.fromTo(
+            core,
+            { opacity: 0, scale: 0.86 },
+            { opacity: 1, scale: 1, duration: 0.52, ease: 'back.out(1.4)', transformOrigin: 'center center' },
+            0.04
+          );
+        }
+
+        if (nodes.length > 0) {
+          tl.fromTo(
+            nodes,
+            { opacity: 0, scale: 0.92, y: 10 },
+            {
+              opacity: 1,
+              scale: 1,
+              y: 0,
+              duration: 0.46,
+              stagger: 0.075,
+              transformOrigin: 'center center',
+            },
+            core.length > 0 ? 0.22 : 0.05
+          );
+        }
+
+        if (scatters.length > 0) {
+          scatters.forEach((node, idx) => {
+            const dx = Number(node.dataset.dx ?? 0);
+            const dy = Number(node.dataset.dy ?? 0);
+            tl.fromTo(
+              node,
+              { opacity: 0, x: dx, y: dy, scale: 0.9 },
+              { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.78, ease: 'power3.out' },
+              0.16 + idx * 0.065
+            );
+          });
+        }
+
+        if (paths.length > 0) {
+          tl.to(
+            paths,
+            {
+              strokeDashoffset: 0,
+              opacity: 1,
+              duration: 0.65,
+              stagger: 0.07,
+              ease: 'power2.inOut',
+            },
+            0.34
+          );
+        }
+
+        if (arrows.length > 0) {
+          tl.fromTo(
+            arrows,
+            { opacity: 0, scale: 0.6 },
+            {
+              opacity: 1,
+              scale: 1,
+              duration: 0.32,
+              stagger: 0.05,
+              transformOrigin: 'center center',
+            },
+            '-=0.22'
+          );
+        }
+
+        if (labels.length > 0) {
+          tl.fromTo(
+            labels,
+            { opacity: 0, y: 6 },
+            { opacity: 1, y: 0, duration: 0.35, stagger: 0.045 },
+            '-=0.18'
+          );
+        }
       }
 
-      // 2. Relationships / SVG line drawing
-      if (paths.length > 0) {
-        tl.to(
-          paths,
-          {
-            strokeDashoffset: 0,
-            opacity: 1,
-            duration: 0.65,
-            stagger: 0.09,
-            ease: 'power2.inOut',
-          },
-          0.35
-        );
-      }
+      // Restore dashed patterns on dashed reference paths after draw-in completes
+      paths.forEach((path) => {
+        if (path.dataset.dash) {
+          tl.set(path, { strokeDasharray: path.dataset.dash }, '+=0');
+        }
+      });
 
-      // 3. Arrows appear progressively
-      if (arrows.length > 0) {
+      // Live Data Flow pulse stream (only on DFD / Hub / Interaction diagrams; auto-reverted cleanly on slide exit)
+      if (flowStreams.length > 0) {
         tl.fromTo(
-          arrows,
-          { opacity: 0, scale: 0.7 },
-          {
-            opacity: 1,
-            scale: 1,
-            duration: 0.3,
-            stagger: 0.06,
-            transformOrigin: 'center center',
-          },
-          '-=0.2'
+          flowStreams,
+          { opacity: 0 },
+          { opacity: 0.85, duration: 0.4 },
+          '-=0.1'
         );
-      }
-
-      // 4. Labels appear last
-      if (labels.length > 0) {
-        tl.fromTo(
-          labels,
-          { opacity: 0, y: 6 },
-          { opacity: 1, y: 0, duration: 0.35, stagger: 0.05 },
-          '-=0.15'
-        );
+        gsap.to(flowStreams, {
+          strokeDashoffset: -32,
+          duration: 1.5,
+          ease: 'none',
+          repeat: -1,
+        });
       }
     }, rootRef);
 
@@ -152,17 +283,26 @@ const ScatteredToUnifiedDiagram: React.FC = () => {
   const cx = 440;
   const cy = 200;
   const nodes = [
-    { label: 'الأصول', x: 440, y: 55, dx: 0, dy: -45 },
-    { label: 'الوثائق', x: 690, y: 115, dx: 70, dy: -35 },
-    { label: 'المواقع', x: 690, y: 285, dx: 70, dy: 35 },
-    { label: 'العقود', x: 440, y: 345, dx: 0, dy: 45 },
-    { label: 'المعاملات المالية', x: 190, y: 285, dx: -70, dy: 35 },
-    { label: 'شروط الواقفين والمستفيدون', x: 190, y: 115, dx: -70, dy: -35 },
+    { label: 'الأصول', x: 440, y: 55, dx: 0, dy: -48 },
+    { label: 'الوثائق', x: 690, y: 115, dx: 76, dy: -38 },
+    { label: 'المواقع', x: 690, y: 285, dx: 76, dy: 38 },
+    { label: 'العقود', x: 440, y: 345, dx: 0, dy: 48 },
+    { label: 'المعاملات المالية', x: 190, y: 285, dx: -76, dy: 38 },
+    { label: 'شروط الواقفين والمستفيدون', x: 190, y: 115, dx: -76, dy: -38 },
   ];
 
   return (
     <svg viewBox="0 0 880 400" className="w-full h-full overflow-visible">
-      <circle cx={cx} cy={cy} r="138" fill="none" stroke="#E7E4DE" strokeWidth="1.2" strokeDasharray="5 5" className="diag-path" />
+      <circle
+        cx={cx}
+        cy={cy}
+        r="138"
+        fill="none"
+        stroke="#E7E4DE"
+        strokeWidth="1.2"
+        data-dash="5 5"
+        className="diag-path"
+      />
       {nodes.map((n) => (
         <line
           key={`l-${n.label}`}
@@ -176,7 +316,7 @@ const ScatteredToUnifiedDiagram: React.FC = () => {
         />
       ))}
 
-      <g className="diag-node">
+      <g className="diag-core">
         <circle cx={cx} cy={cy} r="76" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2.2" />
         <text x={cx} y={cy - 6} textAnchor="middle" fill="#191919" fontSize="16" fontWeight="700" className="font-display">
           المنصة الرقمية
@@ -198,7 +338,7 @@ const ScatteredToUnifiedDiagram: React.FC = () => {
   );
 };
 
-// Slide 6: Digital Waqf Asset — Hypothetical property in center with 7 animated gold lines
+// Slide 6: Digital Waqf Asset — Hypothetical property in center with 7 animated gold lines + data flow stream
 const DigitalWaqfHubDiagram: React.FC = () => {
   const cx = 440;
   const cy = 205;
@@ -221,9 +361,20 @@ const DigitalWaqfHubDiagram: React.FC = () => {
             y1={cy}
             x2={s.x}
             y2={s.y}
-            stroke="#C5A15B"
+            stroke="#D8C08D"
             strokeWidth="2"
             className="diag-path"
+          />
+          <line
+            x1={cx}
+            y1={cy}
+            x2={s.x}
+            y2={s.y}
+            stroke="#C5A15B"
+            strokeWidth="2.2"
+            strokeDasharray="5 11"
+            strokeLinecap="round"
+            className="diag-flow-stream"
           />
           <circle
             cx={(cx + s.x) / 2}
@@ -235,7 +386,7 @@ const DigitalWaqfHubDiagram: React.FC = () => {
         </g>
       ))}
 
-      <g className="diag-node">
+      <g className="diag-core">
         <rect x={cx - 108} y={cy - 54} width="216" height="108" rx="6" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2.4" />
         <text x={cx} y={cy - 14} textAnchor="middle" fill="#C5A15B" fontSize="11.5" fontWeight="700">
           مثال افتراضي في المحور
@@ -273,10 +424,12 @@ const WaqfPartiesDiagram: React.FC = () => {
 
   return (
     <svg viewBox="0 0 920 370" className="w-full h-full overflow-visible">
-      <rect x="335" y="155" width="250" height="58" rx="4" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2" className="diag-node" />
-      <text x="460" y="189" textAnchor="middle" fill="#191919" fontSize="15.5" fontWeight="700" className="font-display diag-node">
-        المنظومة والأصل الوقفي
-      </text>
+      <g className="diag-core">
+        <rect x="335" y="155" width="250" height="58" rx="4" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2" />
+        <text x="460" y="189" textAnchor="middle" fill="#191919" fontSize="15.5" fontWeight="700" className="font-display">
+          المنظومة والأصل الوقفي
+        </text>
+      </g>
 
       {parties.map((p) => {
         const px = p.x + 110;
@@ -365,9 +518,9 @@ const WaterfallPathDiagram: React.FC = () => {
 const FeasibilityTriadDiagram: React.FC = () => {
   return (
     <svg viewBox="0 0 540 360" className="w-full h-full overflow-visible">
-      <circle cx="270" cy="128" r="95" fill="#FAF9F6" fillOpacity="0.85" stroke="#C5A15B" strokeWidth="1.8" className="diag-node" />
-      <circle cx="195" cy="238" r="95" fill="#FFFFFF" fillOpacity="0.82" stroke="#D8C08D" strokeWidth="1.8" className="diag-node" />
-      <circle cx="345" cy="238" r="95" fill="#FFFFFF" fillOpacity="0.82" stroke="#D8C08D" strokeWidth="1.8" className="diag-node" />
+      <circle cx="270" cy="128" r="95" fill="#FAF9F6" fillOpacity="0.85" stroke="#C5A15B" strokeWidth="1.8" className="diag-triad-top" />
+      <circle cx="195" cy="238" r="95" fill="#FFFFFF" fillOpacity="0.82" stroke="#D8C08D" strokeWidth="1.8" className="diag-triad-left" />
+      <circle cx="345" cy="238" r="95" fill="#FFFFFF" fillOpacity="0.82" stroke="#D8C08D" strokeWidth="1.8" className="diag-triad-right" />
 
       <text x="270" y="114" textAnchor="middle" fill="#191919" fontSize="15" fontWeight="700" className="font-display diag-label">
         الجدوى الفنية
@@ -384,10 +537,12 @@ const FeasibilityTriadDiagram: React.FC = () => {
         الجدوى الاقتصادية
       </text>
 
-      <circle cx="270" cy="202" r="34" fill="#FFFFFF" stroke="#C5A15B" strokeWidth="1.8" className="diag-arrow" />
-      <text x="270" y="206" textAnchor="middle" fill="#C5A15B" fontSize="12" fontWeight="700" className="font-display diag-label">
-        صلاحية التنفيذ
-      </text>
+      <g className="diag-arrow">
+        <circle cx="270" cy="202" r="34" fill="#FFFFFF" stroke="#C5A15B" strokeWidth="1.8" />
+        <text x="270" y="206" textAnchor="middle" fill="#C5A15B" fontSize="12" fontWeight="700" className="font-display">
+          صلاحية التنفيذ
+        </text>
+      </g>
     </svg>
   );
 };
@@ -460,17 +615,29 @@ const UserPlatformInteractionDiagram: React.FC = () => {
 
   return (
     <svg viewBox="0 0 880 395" className="w-full h-full overflow-visible">
-      {links.map(([uIdx, zIdx], i) => (
-        <path
-          key={i}
-          d={`M 620 ${users[uIdx].y + 24} C 490 ${users[uIdx].y + 24}, 420 ${zones[zIdx].y + 32}, 300 ${zones[zIdx].y + 32}`}
-          fill="none"
-          stroke="#C5A15B"
-          strokeWidth="1.4"
-          strokeOpacity="0.8"
-          className="diag-path"
-        />
-      ))}
+      {links.map(([uIdx, zIdx], i) => {
+        const d = `M 620 ${users[uIdx].y + 24} C 490 ${users[uIdx].y + 24}, 420 ${zones[zIdx].y + 32}, 300 ${zones[zIdx].y + 32}`;
+        return (
+          <g key={i}>
+            <path
+              d={d}
+              fill="none"
+              stroke="#E9DDBF"
+              strokeWidth="1.4"
+              className="diag-path"
+            />
+            <path
+              d={d}
+              fill="none"
+              stroke="#C5A15B"
+              strokeWidth="1.6"
+              strokeDasharray="6 10"
+              strokeLinecap="round"
+              className="diag-flow-stream"
+            />
+          </g>
+        );
+      })}
 
       {users.map((u) => (
         <g key={u.title} className="diag-node">
@@ -513,7 +680,7 @@ const ConceptualPlatformMapDiagram: React.FC = () => {
         </text>
       </g>
 
-      <g className="diag-node">
+      <g className="diag-core">
         <rect x="220" y="140" width="440" height="75" rx="4" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2" />
         <text x="440" y="183" textAnchor="middle" fill="#191919" fontSize="17" fontWeight="700" className="font-display">
           طبقة الخدمات والعمليات الرئيسية
@@ -551,10 +718,12 @@ const CoreProcessesMapDiagram: React.FC = () => {
 
   return (
     <svg viewBox="0 0 920 350" className="w-full h-full overflow-visible">
-      <rect x="335" y="140" width="250" height="70" rx="4" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2" className="diag-node" />
-      <text x="460" y="180" textAnchor="middle" fill="#191919" fontSize="16" fontWeight="700" className="font-display diag-node">
-        نواة المنصة المقترحة
-      </text>
+      <g className="diag-core">
+        <rect x="335" y="140" width="250" height="70" rx="4" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2" />
+        <text x="460" y="180" textAnchor="middle" fill="#191919" fontSize="16" fontWeight="700" className="font-display">
+          نواة المنصة المقترحة
+        </text>
+      </g>
 
       {items.map((label, idx) => {
         const isTop = idx < 4;
@@ -566,7 +735,7 @@ const CoreProcessesMapDiagram: React.FC = () => {
         const ty = isTop ? 140 : 210;
         return (
           <g key={label}>
-            <line x1={px} y1={py} x2="460" y2={ty} stroke="#D8C08D" strokeWidth="1.4" className="diag-path" />
+            <line x1="460" y1={ty} x2={px} y2={py} stroke="#D8C08D" strokeWidth="1.4" className="diag-path" />
             <g className="diag-node">
               <rect x={x} y={y} width="190" height="60" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.4" />
               <text x={x + 174} y={y + 22} textAnchor="start" fill="#C5A15B" fontSize="11" fontWeight="700" className="tabular-nums">
@@ -595,7 +764,18 @@ const GeneralDfdDiagram: React.FC = () => {
     <svg viewBox="0 0 880 230" className="w-full h-full overflow-visible">
       {[685, 465, 245].map((x, idx) => (
         <g key={idx}>
-          <line x1={x} y1="115" x2={x - 34} y2="115" stroke="#C5A15B" strokeWidth="2" className="diag-path" />
+          <line x1={x} y1="115" x2={x - 34} y2="115" stroke="#E9DDBF" strokeWidth="2.2" className="diag-path" />
+          <line
+            x1={x}
+            y1="115"
+            x2={x - 34}
+            y2="115"
+            stroke="#C5A15B"
+            strokeWidth="2.2"
+            strokeDasharray="6 10"
+            strokeLinecap="round"
+            className="diag-flow-stream"
+          />
           <polygon points={`${x - 28},109 ${x - 38},115 ${x - 28},121`} fill="#C5A15B" className="diag-arrow" />
         </g>
       ))}
@@ -626,7 +806,7 @@ const GeneralDfdDiagram: React.FC = () => {
   );
 };
 
-// Slide 28: Analytical Data Flow Example (7-step animated SVG lines & arrows)
+// Slide 28: Analytical Data Flow Example (7-step animated SVG lines & live traveling stream)
 const HypotheticalDfdDiagram: React.FC = () => {
   const steps = [
     { x: 730, y: 40, num: '01', title: 'إدخال بيانات الأصل' },
@@ -643,27 +823,74 @@ const HypotheticalDfdDiagram: React.FC = () => {
       {/* Row 1 connectors */}
       {[730, 495, 260].map((x, i) => (
         <g key={`r1-${i}`}>
-          <line x1={x} y1="80" x2={x - 42} y2="80" stroke="#C5A15B" strokeWidth="2" className="diag-path" />
+          <line x1={x} y1="80" x2={x - 42} y2="80" stroke="#E9DDBF" strokeWidth="2.2" className="diag-path" />
+          <line
+            x1={x}
+            y1="80"
+            x2={x - 42}
+            y2="80"
+            stroke="#C5A15B"
+            strokeWidth="2.2"
+            strokeDasharray="6 10"
+            strokeLinecap="round"
+            className="diag-flow-stream"
+          />
           <polygon points={`${x - 36},75 ${x - 46},80 ${x - 36},85`} fill="#C5A15B" className="diag-arrow" />
         </g>
       ))}
+
       {/* Bridge Step 4 -> Step 5 */}
       <path
         d="M 118 120 L 118 165 L 708 165 L 708 215"
         fill="none"
-        stroke="#C5A15B"
-        strokeWidth="1.8"
-        strokeDasharray="5 4"
+        stroke="#E9DDBF"
+        strokeWidth="2"
+        data-dash="5 4"
         className="diag-path"
+      />
+      <path
+        d="M 118 120 L 118 165 L 708 165 L 708 215"
+        fill="none"
+        stroke="#C5A15B"
+        strokeWidth="2.2"
+        strokeDasharray="6 10"
+        strokeLinecap="round"
+        className="diag-flow-stream"
       />
       <polygon points="703,207 708,217 713,207" fill="#C5A15B" className="diag-arrow" />
 
       {/* Row 2 connectors */}
-      <line x1="615" y1="255" x2="572" y2="255" stroke="#C5A15B" strokeWidth="2" className="diag-path" />
-      <polygon points="578,250 568,255 578,260" fill="#C5A15B" className="diag-arrow" />
+      <g>
+        <line x1="615" y1="255" x2="572" y2="255" stroke="#E9DDBF" strokeWidth="2.2" className="diag-path" />
+        <line
+          x1="615"
+          y1="255"
+          x2="572"
+          y2="255"
+          stroke="#C5A15B"
+          strokeWidth="2.2"
+          strokeDasharray="6 10"
+          strokeLinecap="round"
+          className="diag-flow-stream"
+        />
+        <polygon points="578,250 568,255 578,260" fill="#C5A15B" className="diag-arrow" />
+      </g>
 
-      <line x1="375" y1="255" x2="335" y2="255" stroke="#C5A15B" strokeWidth="2" className="diag-path" />
-      <polygon points="341,250 331,255 341,260" fill="#C5A15B" className="diag-arrow" />
+      <g>
+        <line x1="375" y1="255" x2="335" y2="255" stroke="#E9DDBF" strokeWidth="2.2" className="diag-path" />
+        <line
+          x1="375"
+          y1="255"
+          x2="335"
+          y2="255"
+          stroke="#C5A15B"
+          strokeWidth="2.2"
+          strokeDasharray="6 10"
+          strokeLinecap="round"
+          className="diag-flow-stream"
+        />
+        <polygon points="341,250 331,255 341,260" fill="#C5A15B" className="diag-arrow" />
+      </g>
 
       {steps.map((s) => {
         const w = s.wide ? 235 : 185;
@@ -739,19 +966,32 @@ const ClosingConvergenceDiagram: React.FC = () => {
 
   return (
     <svg viewBox="0 0 500 350" className="w-full h-full overflow-visible">
-      <circle cx={cx} cy={cy} r={radius} fill="none" stroke="#E7E4DE" strokeWidth="1.5" strokeDasharray="5 5" className="diag-path" />
-      <circle cx={cx} cy={cy} r="58" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2.2" className="diag-node" />
-      <text x={cx} y={cy - 4} textAnchor="middle" fill="#191919" fontSize="14" fontWeight="700" className="font-display">
-        الأصل الوقفي
-      </text>
-      <text x={cx} y={cy + 16} textAnchor="middle" fill="#C5A15B" fontSize="12.5" fontWeight="600" className="font-display">
-        المنظومة الموحدة
-      </text>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={radius}
+        fill="none"
+        stroke="#E7E4DE"
+        strokeWidth="1.5"
+        data-dash="5 5"
+        className="diag-path"
+      />
+      <g className="diag-core">
+        <circle cx={cx} cy={cy} r="58" fill="#FAF9F6" stroke="#C5A15B" strokeWidth="2.2" />
+        <text x={cx} y={cy - 4} textAnchor="middle" fill="#191919" fontSize="14" fontWeight="700" className="font-display">
+          الأصل الوقفي
+        </text>
+        <text x={cx} y={cy + 16} textAnchor="middle" fill="#C5A15B" fontSize="12.5" fontWeight="600" className="font-display">
+          المنظومة الموحدة
+        </text>
+      </g>
 
       {elements.map((label, idx) => {
         const angle = (idx * Math.PI * 2) / elements.length - Math.PI / 2;
         const nx = cx + Math.cos(angle) * radius;
         const ny = cy + Math.sin(angle) * radius;
+        const dx = Math.round(Math.cos(angle) * 32);
+        const dy = Math.round(Math.sin(angle) * 32);
         return (
           <g key={label}>
             <line
@@ -763,7 +1003,7 @@ const ClosingConvergenceDiagram: React.FC = () => {
               strokeWidth="1.4"
               className="diag-path"
             />
-            <g className="diag-node">
+            <g className="diag-scatter" data-dx={dx} data-dy={dy}>
               <rect x={nx - 48} y={ny - 18} width="96" height="36" rx="4" fill="#FFFFFF" stroke="#E7E4DE" strokeWidth="1.4" />
               <text x={nx} y={ny + 5} textAnchor="middle" fill="#191919" fontSize="12.5" fontWeight="600" className="font-display">
                 {label}

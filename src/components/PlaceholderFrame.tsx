@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   BookOpen,
   Building2,
@@ -20,6 +21,8 @@ interface PlaceholderFrameProps {
   caption?: string;
   objectFit?: 'cover' | 'contain';
   cinematicPan?: boolean;
+  sharedLayoutId?: string;
+  reducedMotion?: boolean;
 }
 
 function getSlotIcon(slotId: string) {
@@ -42,6 +45,8 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
   caption,
   objectFit = 'cover',
   cinematicPan = false,
+  sharedLayoutId,
+  reducedMotion = false,
 }) => {
   const { assets, assetSlots, setMode } = usePresentation();
   const [imgError, setImgError] = useState(false);
@@ -49,11 +54,14 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
   const slot = assetSlots.find((s) => s.id === slotId);
   const stored = assets[slotId];
   const Icon = getSlotIcon(slotId);
+  const activeLayoutId = !reducedMotion ? sharedLayoutId : undefined;
 
   if (stored && !imgError) {
-    return (
+    const figureNode = (
       <figure
-        className={`group relative overflow-hidden border border-[#E7E4DE] bg-[#FFFFFF] ${className}`}
+        className={`group relative overflow-hidden border border-[#E7E4DE] bg-[#FFFFFF] ${
+          activeLayoutId ? 'h-full w-full' : className
+        }`}
       >
         <div className="relative h-full w-full overflow-hidden">
           <img
@@ -63,7 +71,11 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
             onError={() => setImgError(true)}
             className={`h-full w-full transition-transform duration-[6000ms] ease-out ${
               objectFit === 'contain' ? 'object-contain p-3 bg-[#FFFFFF]' : 'object-cover'
-            } ${cinematicPan ? 'scale-[1.03] group-hover:scale-[1.08]' : ''}`}
+            } ${
+              cinematicPan && !reducedMotion
+                ? 'cinematic-ken-burns group-hover:scale-[1.08]'
+                : ''
+            }`}
           />
           {objectFit === 'cover' && (
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/20 via-transparent to-transparent" />
@@ -76,9 +88,23 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
         )}
       </figure>
     );
+
+    if (activeLayoutId) {
+      return (
+        <motion.div
+          layoutId={activeLayoutId}
+          transition={{ duration: 0.72, ease: [0.19, 1, 0.22, 1] }}
+          className={`gpu-layer ${className}`}
+        >
+          {figureNode}
+        </motion.div>
+      );
+    }
+
+    return figureNode;
   }
 
-  return (
+  const placeholderNode = (
     <div
       onClick={() => setMode('studio', slotId)}
       role="button"
@@ -92,7 +118,7 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
       title="اضغط لفتح استوديو العرض ورفع هذه الصورة"
       className={`group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden border border-[#D8C08D]/70 bg-gradient-to-br from-[#FFFFFF] via-[#FAF9F6] to-[#F1F0EC] text-center transition-colors duration-200 hover:border-[#C5A15B] ${
         compact ? 'p-3' : 'p-6'
-      } ${className}`}
+      } ${activeLayoutId ? 'h-full w-full' : className}`}
     >
       {/* Subtle architectural corner ticks */}
       <span className="pointer-events-none absolute top-2 right-2 h-3 w-3 border-t border-r border-[#C5A15B]/60" />
@@ -104,7 +130,7 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
       <svg
         aria-hidden="true"
         viewBox="0 0 120 120"
-        className="pointer-events-none absolute opacity-[0.06] text-[#C5A15B]"
+        className="pointer-events-none absolute opacity-[0.06] text-[#C5A15B] transition-transform duration-700 group-hover:rotate-6"
         style={{ width: compact ? '72px' : '150px', height: compact ? '72px' : '150px' }}
       >
         <rect
@@ -171,4 +197,18 @@ export const PlaceholderFrame: React.FC<PlaceholderFrameProps> = ({
       )}
     </div>
   );
+
+  if (activeLayoutId) {
+    return (
+      <motion.div
+        layoutId={activeLayoutId}
+        transition={{ duration: 0.72, ease: [0.19, 1, 0.22, 1] }}
+        className={`gpu-layer ${className}`}
+      >
+        {placeholderNode}
+      </motion.div>
+    );
+  }
+
+  return placeholderNode;
 };

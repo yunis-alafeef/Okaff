@@ -1,5 +1,5 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { Printer, X } from 'lucide-react';
 import { usePresentation } from '../context/PresentationContext';
 
 export const SlideOverviewDrawer: React.FC = () => {
@@ -15,27 +15,42 @@ export const SlideOverviewDrawer: React.FC = () => {
 
   if (!overviewOpen) return null;
 
+  const handlePrintPdf = () => {
+    window.print();
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/45 p-6 backdrop-blur-xs">
+    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/45 p-6 backdrop-blur-xs">
       <div className="flex max-h-[88vh] w-full max-w-6xl flex-col border border-[#E7E4DE] bg-[#FAF9F6] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E7E4DE] bg-[#FFFFFF] px-8 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E7E4DE] bg-[#FFFFFF] px-8 py-5">
           <div>
             <h2 className="font-display text-xl font-bold text-[#191919]">
-              فهرس شرائح العرض التقديمي (30 شريحة · 30 دقيقة)
+              معاينة شبكة الشرائح (30 شريحة · 30 دقيقة)
             </h2>
             <p className="mt-1 text-xs text-[#737373]">
-              موزعة على خمسة محاور مترابطة وفق ترتيب المتحدثين · اضغط على أي شريحة للانتقال الفوري
+              مراجعة التصميم العام قبل بدء العرض والانتقال المباشر لأي شريحة
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setOverviewOpen(false)}
-            className="flex h-10 w-10 items-center justify-center border border-[#E7E4DE] bg-[#FAF9F6] text-[#191919] transition-colors hover:border-[#C5A15B] hover:text-[#C5A15B]"
-            aria-label="إغلاق فهرس الشرائح"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handlePrintPdf}
+              className="inline-flex items-center gap-2 border border-[#C5A15B] bg-[#FAF9F6] px-4 py-2 text-xs font-semibold text-[#191919] transition-colors hover:bg-[#C5A15B] hover:text-[#FFFFFF]"
+              title="حفظ نسخة PDF احتياطية للعرض عبر نافذة الطباعة"
+            >
+              <Printer className="h-4 w-4" />
+              <span>تصدير نسخة PDF احتياطية</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverviewOpen(false)}
+              className="flex h-10 w-10 items-center justify-center border border-[#E7E4DE] bg-[#FAF9F6] text-[#191919] transition-colors hover:border-[#C5A15B] hover:text-[#C5A15B]"
+              aria-label="إغلاق معاينة الشرائح"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Grouped Grid */}

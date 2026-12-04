@@ -17,13 +17,17 @@ import {
 import {
   clearAllStoredAssets,
   clearPresentationOverrides,
+  clearPresentationSettings,
   deleteStoredAsset,
   getAllStoredAssets,
   loadPresentationOverrides,
+  loadPresentationSettings,
   optimizeAndReadImageFile,
   savePresentationOverrides,
+  savePresentationSettings,
   saveStoredAsset,
 } from '../lib/assetStorage';
+import { playSubtleTransitionChime } from '../lib/soundEffects';
 import {
   AssetSlotDefinition,
   PresentationOverrides,
@@ -42,6 +46,13 @@ interface ToastState {
   message: string;
 }
 
+type SyncMessage =
+  | { type: 'SLIDE_CHANGE'; index: number }
+  | { type: 'OVERRIDES_UPDATED'; overrides: PresentationOverrides }
+  | { type: 'ASSETS_UPDATED' };
+
+const SYNC_CHANNEL_NAME = 'waqf_ibb_presenter_sync_v1';
+
 interface PresentationContextValue {
   team: TeamMetadata;
   sections: StudentSection[];
@@ -57,14 +68,17 @@ interface PresentationContextValue {
   studioFocusSlotId: string | null;
   speakerMode: boolean;
   overviewOpen: boolean;
+  soundEnabled: boolean;
   reducedMotion: boolean;
   toast: ToastState | null;
   setMode: (mode: 'presentation' | 'studio', focusSlotId?: string | null) => void;
   setSpeakerMode: React.Dispatch<React.SetStateAction<boolean>>;
   setOverviewOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  toggleSound: () => void;
   goToSlide: (index: number) => void;
   nextSlide: () => void;
   prevSlide: () => void;
+  goToNextSection: () => void;
   uploadAsset: (slotId: string, file: File) => Promise<void>;
   removeAsset: (slotId: string) => Promise<void>;
   resetAllAssets: () => Promise<void>;
@@ -74,6 +88,7 @@ interface PresentationContextValue {
   updatePreviousStudy: (studyId: string, patch: Partial<PreviousStudyItem>) => void;
   resetSlideOverride: (slideId: number) => void;
   resetAllOverrides: () => void;
+  resetEntirePresentation: () => Promise<void>;
   showToast: (type: 'success' | 'error' | 'info', message: string) => void;
   getSpeakerNameForSection: (section: StudentSection) => string;
 }
@@ -83,12 +98,19 @@ const PresentationContext = createContext<PresentationContextValue | null>(null)
 export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const initialSettings = useMemo(() => loadPresentationSettings(), []);
+
   const [assets, setAssets] = useState<Record<string, StoredAsset>>({});
   const [assetsLoaded, setAssetsLoaded] = useState(false);
   const [overrides, setOverrides] = useState<PresentationOverrides>(() =>
     loadPresentationOverrides()
   );
-  const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+  const [currentSlideIndex, setCurrentSlideIndex] = useState<number>(
+    initialSettings.lastSlideIndex
+  );
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(
+    initialSettings.soundEnabled
+  );
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [mode, setModeState] = useState<'presentation' | 'studio'>('presentation');
@@ -100,6 +122,7 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const transitionLockTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const syncChannelRef = useRef<BroadcastChannel | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -109,16 +132,49 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => mq.removeEventListener('change', handler);
   }, []);
 
+  // Load & preload stored assets from IndexedDB
   useEffect(() => {
     let mounted = true;
     getAllStoredAssets().then((loaded) => {
-      if (mounted) {
-        setAssets(loaded);
-        setAssetsLoaded(true);
-      }
+      if (!mounted) return;
+      setAssets(loaded);
+      setAssetsLoaded(true);
+      // Preload into browser image cache for zero-flicker transitions
+      Object.values(loaded).forEach((item) => {
+        const img = new Image();
+        img.src = item.dataUrl;
+      });
     });
     return () => {
       mounted = false;
+    };
+  }, []);
+
+  // Cross-window BroadcastChannel sync (for standalone Presenter Mode window)
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    syncChannelRef.current = channel;
+
+    channel.onmessage = (event: MessageEvent<SyncMessage>) => {
+      const msg = event.data;
+      if (!msg) return;
+      if (msg.type === 'SLIDE_CHANGE') {
+        setCurrentSlideIndex((prev) => {
+          if (prev === msg.index) return prev;
+          setDirection(msg.index > prev ? 'next' : 'prev');
+          return msg.index;
+        });
+      } else if (msg.type === 'OVERRIDES_UPDATED') {
+        setOverrides(msg.overrides);
+      } else if (msg.type === 'ASSETS_UPDATED') {
+        getAllStoredAssets().then((loaded) => setAssets(loaded));
+      }
+    };
+
+    return () => {
+      channel.close();
+      syncChannelRef.current = null;
     };
   }, []);
 
@@ -132,6 +188,14 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     };
   }, []);
+
+  // Persist last slide and sound preference
+  useEffect(() => {
+    savePresentationSettings({
+      lastSlideIndex: currentSlideIndex,
+      soundEnabled,
+    });
+  }, [currentSlideIndex, soundEnabled]);
 
   const showToast = useCallback(
     (type: 'success' | 'error' | 'info', message: string) => {
@@ -156,6 +220,17 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     },
     []
   );
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      showToast(
+        'info',
+        next ? 'تم تفعيل الصوت الخفيف للانتقالات.' : 'تم كتم صوت الانتقالات (الوضع الصامت).'
+      );
+      return next;
+    });
+  }, [showToast]);
 
   const team = useMemo<TeamMetadata>(
     () => ({
@@ -208,15 +283,24 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
       setIsTransitioning(true);
       setCurrentSlideIndex(clamped);
 
+      if (soundEnabled) {
+        playSubtleTransitionChime();
+      }
+
+      syncChannelRef.current?.postMessage({
+        type: 'SLIDE_CHANGE',
+        index: clamped,
+      } satisfies SyncMessage);
+
       if (transitionLockTimerRef.current) {
         window.clearTimeout(transitionLockTimerRef.current);
       }
-      const lockMs = reducedMotion ? 80 : 520;
+      const lockMs = reducedMotion ? 60 : 340;
       transitionLockTimerRef.current = window.setTimeout(() => {
         setIsTransitioning(false);
       }, lockMs);
     },
-    [currentSlideIndex, isTransitioning, reducedMotion, slides.length]
+    [currentSlideIndex, isTransitioning, reducedMotion, slides.length, soundEnabled]
   );
 
   const nextSlide = useCallback(() => {
@@ -227,12 +311,21 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     goToSlide(currentSlideIndex - 1);
   }, [currentSlideIndex, goToSlide]);
 
+  const goToNextSection = useCallback(() => {
+    const currentSlide = slides[currentSlideIndex];
+    const secIdx = sections.findIndex((s) => s.id === currentSlide.sectionId);
+    if (secIdx >= 0 && secIdx < sections.length - 1) {
+      goToSlide(sections[secIdx + 1].slideRange[0] - 1);
+    }
+  }, [currentSlideIndex, goToSlide, sections, slides]);
+
   const uploadAsset = useCallback(
     async (slotId: string, file: File) => {
       try {
         const asset = await optimizeAndReadImageFile(file, slotId);
         await saveStoredAsset(asset);
         setAssets((prev) => ({ ...prev, [slotId]: asset }));
+        syncChannelRef.current?.postMessage({ type: 'ASSETS_UPDATED' } satisfies SyncMessage);
         showToast('success', 'تم رفع الصورة وحفظها بنجاح في الذاكرة المحلية.');
       } catch (err) {
         const message =
@@ -253,6 +346,7 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
           delete copy[slotId];
           return copy;
         });
+        syncChannelRef.current?.postMessage({ type: 'ASSETS_UPDATED' } satisfies SyncMessage);
         showToast('info', 'تمت إعادة العنصر إلى الإطار الافتراضي بنجاح.');
       } catch {
         showToast('error', 'تعذر حذف الصورة من التخزين المحلي.');
@@ -265,6 +359,7 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       await clearAllStoredAssets();
       setAssets({});
+      syncChannelRef.current?.postMessage({ type: 'ASSETS_UPDATED' } satisfies SyncMessage);
       showToast('info', 'تمت إعادة تعيين جميع الصور إلى الإطارات الافتراضية.');
     } catch {
       showToast('error', 'تعذر مسح الصور المحفوظة.');
@@ -274,6 +369,10 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
   const persistOverrides = useCallback((next: PresentationOverrides) => {
     setOverrides(next);
     savePresentationOverrides(next);
+    syncChannelRef.current?.postMessage({
+      type: 'OVERRIDES_UPDATED',
+      overrides: next,
+    } satisfies SyncMessage);
   }, []);
 
   const updateTeamMetadata = useCallback(
@@ -350,8 +449,34 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const resetAllOverrides = useCallback(() => {
     clearPresentationOverrides();
-    setOverrides({ team: {}, sections: {}, slides: {}, studies: {} });
+    const empty: PresentationOverrides = { team: {}, sections: {}, slides: {}, studies: {} };
+    setOverrides(empty);
+    syncChannelRef.current?.postMessage({
+      type: 'OVERRIDES_UPDATED',
+      overrides: empty,
+    } satisfies SyncMessage);
     showToast('info', 'تمت استعادة كافة النصوص والبيانات الافتراضية للعرض.');
+  }, [showToast]);
+
+  const resetEntirePresentation = useCallback(async () => {
+    await clearAllStoredAssets();
+    clearPresentationOverrides();
+    clearPresentationSettings();
+    const empty: PresentationOverrides = { team: {}, sections: {}, slides: {}, studies: {} };
+    setAssets({});
+    setOverrides(empty);
+    setSoundEnabled(false);
+    setCurrentSlideIndex(0);
+    syncChannelRef.current?.postMessage({ type: 'ASSETS_UPDATED' } satisfies SyncMessage);
+    syncChannelRef.current?.postMessage({
+      type: 'OVERRIDES_UPDATED',
+      overrides: empty,
+    } satisfies SyncMessage);
+    syncChannelRef.current?.postMessage({
+      type: 'SLIDE_CHANGE',
+      index: 0,
+    } satisfies SyncMessage);
+    showToast('success', 'تمت إعادة ضبط العرض بالكامل إلى الإعدادات الافتراضية.');
   }, [showToast]);
 
   const getSpeakerNameForSection = useCallback(
@@ -387,14 +512,17 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     studioFocusSlotId,
     speakerMode,
     overviewOpen,
+    soundEnabled,
     reducedMotion,
     toast,
     setMode,
     setSpeakerMode,
     setOverviewOpen,
+    toggleSound,
     goToSlide,
     nextSlide,
     prevSlide,
+    goToNextSection,
     uploadAsset,
     removeAsset,
     resetAllAssets,
@@ -404,6 +532,7 @@ export const PresentationProvider: React.FC<{ children: React.ReactNode }> = ({
     updatePreviousStudy,
     resetSlideOverride,
     resetAllOverrides,
+    resetEntirePresentation,
     showToast,
     getSpeakerNameForSection,
   };

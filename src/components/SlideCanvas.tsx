@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { motion } from 'motion/react';
 import {
   ClipboardList,
   Compass,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import { usePresentation } from '../context/PresentationContext';
 import { STORY_THREAD_STAGES } from '../data/defaultPresentation';
+import { getSlideMotionSpec } from '../lib/motionChoreography';
 import {
   PreviousStudyItem,
   SlideContent,
@@ -41,22 +43,30 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     const root = containerRef.current;
     if (!root) return;
 
+    const animTargets = root.querySelectorAll(
+      '.anim-identity, .anim-mask, .anim-item, .anim-line, .anim-card, .anim-parallax, .anim-icon'
+    );
+
     if (reducedMotion) {
-      gsap.set(
-        root.querySelectorAll(
-          '.anim-identity, .anim-mask, .anim-item, .anim-line, .anim-card, .anim-parallax'
-        ),
-        {
-          opacity: 1,
-          y: 0,
-          x: 0,
-          scale: 1,
-          scaleX: 1,
-          clipPath: 'inset(0% 0% 0% 0%)',
-        }
-      );
+      gsap.set(animTargets, {
+        opacity: 1,
+        y: 0,
+        x: 0,
+        scale: 1,
+        scaleX: 1,
+        rotateX: 0,
+        rotateY: 0,
+        clipPath: 'inset(0% 0% 0% 0%)',
+      });
+      root.querySelectorAll<SVGGeometryElement>('.anim-icon-path').forEach((p) => {
+        p.style.strokeDasharray = 'none';
+        p.style.strokeDashoffset = '0';
+      });
       return;
     }
+
+    const { internal } = getSlideMotionSpec(slide.id);
+    const dScale = internal.durationScale;
 
     const ctx = gsap.context(() => {
       const identity = root.querySelectorAll('.anim-identity');
@@ -65,66 +75,296 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       const items = root.querySelectorAll('.anim-item');
       const cards = root.querySelectorAll('.anim-card');
       const parallax = root.querySelectorAll('.anim-parallax');
+      const icons = root.querySelectorAll('.anim-icon');
+      const iconPaths = root.querySelectorAll<SVGGeometryElement>('.anim-icon-path');
 
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      iconPaths.forEach((path) => {
+        try {
+          const len = path.getTotalLength();
+          path.style.strokeDasharray = `${len}`;
+          path.style.strokeDashoffset = `${len}`;
+        } catch {
+          // non-geometry SVG element
+        }
+      });
 
-      // Slide 1 special choreography: identity first, then title, then details
-      if (slide.id === 1 && identity.length > 0) {
+      const tl = gsap.timeline({
+        defaults: { ease: 'power3.out', force3D: true },
+      });
+
+      // 1. Visual Priority Anchor (Identity on Slide 1 / Header cue)
+      if (identity.length > 0) {
         tl.fromTo(
           identity,
           { y: -12, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.55, stagger: 0.08 }
+          { y: 0, opacity: 1, duration: 0.5 * dScale, stagger: 0.08 },
+          0.02
         );
       }
 
+      // 2. Typography Reveal tailored per slide narrative
+      const maskStart = slide.id === 1 ? 0.28 : 0.06;
+      if (masks.length > 0) {
+        switch (internal.headlineStyle) {
+          case 'mask-right':
+            tl.fromTo(
+              masks,
+              { x: 34, opacity: 0, clipPath: 'inset(0% 0% 0% 100%)' },
+              {
+                x: 0,
+                opacity: 1,
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 0.68 * dScale,
+                stagger: 0.08,
+              },
+              maskStart
+            );
+            break;
+          case 'split-horizon':
+            tl.fromTo(
+              masks,
+              { scale: 0.96, opacity: 0, clipPath: 'inset(0% 50% 0% 50%)' },
+              {
+                scale: 1,
+                opacity: 1,
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 0.66 * dScale,
+                stagger: 0.08,
+              },
+              maskStart
+            );
+            break;
+          case 'type-lift':
+            tl.fromTo(
+              masks,
+              { y: 20, rotateX: -12, opacity: 0 },
+              {
+                y: 0,
+                rotateX: 0,
+                opacity: 1,
+                duration: 0.62 * dScale,
+                stagger: 0.08,
+                transformOrigin: 'center bottom',
+              },
+              maskStart
+            );
+            break;
+          case 'scale-settle':
+            tl.fromTo(
+              masks,
+              { scale: 1.05, opacity: 0 },
+              {
+                scale: 1,
+                opacity: 1,
+                duration: 0.68 * dScale,
+                stagger: 0.08,
+              },
+              maskStart
+            );
+            break;
+          case 'mask-up':
+          default:
+            tl.fromTo(
+              masks,
+              { y: 26, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' },
+              {
+                y: 0,
+                opacity: 1,
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 0.66 * dScale,
+                stagger: 0.08,
+              },
+              maskStart
+            );
+            break;
+        }
+      }
+
+      // 3. Progressive Gold Horizon Drawing
       if (lines.length > 0) {
         tl.fromTo(
           lines,
-          { scaleX: 0, transformOrigin: 'right center' },
-          { scaleX: 1, duration: 0.7, stagger: 0.08 },
-          slide.id === 1 ? 0.35 : 0
-        );
-      }
-
-      if (masks.length > 0) {
-        tl.fromTo(
-          masks,
-          { y: 26, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' },
+          { scaleX: 0, transformOrigin: internal.lineOrigin },
           {
-            y: 0,
-            opacity: 1,
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 0.65,
-            stagger: 0.09,
+            scaleX: 1,
+            duration: 0.72 * dScale,
+            stagger: 0.08,
+            ease: 'power2.inOut',
           },
-          slide.id === 1 ? 0.35 : 0.08
+          maskStart + 0.14
         );
       }
 
+      // 4. Sequential Narrative Text Timing (never competing with headlines)
       if (items.length > 0) {
         tl.fromTo(
           items,
-          { y: 16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.5, stagger: 0.07 },
-          slide.id === 1 ? 0.65 : 0.22
+          { y: 14, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.48 * dScale,
+            stagger: 0.065 * dScale,
+          },
+          maskStart + 0.22
         );
       }
 
-      if (cards.length > 0) {
-        tl.fromTo(
-          cards,
-          { y: 22, opacity: 0, scale: 0.97 },
-          { y: 0, opacity: 1, scale: 1, duration: 0.55, stagger: 0.08 },
-          slide.id === 1 ? 0.85 : 0.28
-        );
-      }
-
+      // 5. Geometric Mask Media Reveal (Images & Frames)
       if (parallax.length > 0) {
+        const mediaStart = slide.id === 1 ? 0.34 : 0.16;
+        switch (internal.mediaReveal) {
+          case 'curtain-right':
+            tl.fromTo(
+              parallax,
+              { scale: 1.06, opacity: 0.2, clipPath: 'inset(0% 0% 0% 100%)' },
+              {
+                scale: 1,
+                opacity: 1,
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 0.85 * dScale,
+                stagger: 0.1,
+                ease: 'power2.out',
+              },
+              mediaStart
+            );
+            break;
+          case 'curtain-left':
+            tl.fromTo(
+              parallax,
+              { scale: 1.06, opacity: 0.2, clipPath: 'inset(0% 100% 0% 0%)' },
+              {
+                scale: 1,
+                opacity: 1,
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 0.85 * dScale,
+                stagger: 0.1,
+                ease: 'power2.out',
+              },
+              mediaStart
+            );
+            break;
+          case 'curtain-up':
+            tl.fromTo(
+              parallax,
+              { scale: 1.05, opacity: 0.2, clipPath: 'inset(100% 0% 0% 0%)' },
+              {
+                scale: 1,
+                opacity: 1,
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 0.84 * dScale,
+                stagger: 0.1,
+                ease: 'power2.out',
+              },
+              mediaStart
+            );
+            break;
+          case 'iris-center':
+            tl.fromTo(
+              parallax,
+              { scale: 1.05, opacity: 0.3, clipPath: 'circle(10% at 50% 50%)' },
+              {
+                scale: 1,
+                opacity: 1,
+                clipPath: 'circle(100% at 50% 50%)',
+                duration: 0.9 * dScale,
+                stagger: 0.1,
+                ease: 'power2.out',
+              },
+              mediaStart
+            );
+            break;
+          case 'zoom-settle':
+          default:
+            tl.fromTo(
+              parallax,
+              { scale: 1.07, opacity: 0 },
+              {
+                scale: 1,
+                opacity: 1,
+                duration: 0.86 * dScale,
+                stagger: 0.1,
+                ease: 'power2.out',
+              },
+              mediaStart
+            );
+            break;
+        }
+      }
+
+      // 6. Staggered Card Choreography tailored to section & story
+      if (cards.length > 0) {
+        const cardStart = slide.id === 1 ? 0.56 : 0.26;
+        const staggerCfg = {
+          each: internal.staggerStep * dScale,
+          from: internal.cardStaggerFrom,
+        };
+
+        if (internal.cardDirection === 'alternating-shear') {
+          cards.forEach((cardEl, idx) => {
+            tl.fromTo(
+              cardEl,
+              { x: idx % 2 === 0 ? 36 : -36, opacity: 0 },
+              { x: 0, opacity: 1, duration: 0.54 * dScale },
+              cardStart + idx * (internal.staggerStep * dScale)
+            );
+          });
+        } else {
+          const fromProps =
+            internal.cardDirection === 'from-right'
+              ? { x: 32, opacity: 0 }
+              : internal.cardDirection === 'from-left'
+              ? { x: -32, opacity: 0 }
+              : internal.cardDirection === 'scale-pop'
+              ? { scale: 0.91, y: 12, opacity: 0 }
+              : internal.cardDirection === 'tilt-in'
+              ? { rotateX: 9, y: 18, opacity: 0, transformOrigin: 'center top' }
+              : { y: 20, opacity: 0, scale: 0.98 };
+
+          tl.fromTo(
+            cards,
+            fromProps,
+            {
+              x: 0,
+              y: 0,
+              scale: 1,
+              rotateX: 0,
+              opacity: 1,
+              duration: 0.54 * dScale,
+              stagger: staggerCfg,
+            },
+            cardStart
+          );
+        }
+      }
+
+      // 7. Precision Micro-Icon Choreography
+      if (icons.length > 0) {
         tl.fromTo(
-          parallax,
-          { scale: 1.06, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.9, ease: 'power2.out' },
-          0.12
+          icons,
+          { scale: 0.72, opacity: 0 },
+          {
+            scale: 1,
+            opacity: 1,
+            duration: 0.42 * dScale,
+            stagger: 0.06,
+            ease: 'back.out(1.6)',
+            transformOrigin: 'center center',
+          },
+          0.38
+        );
+      }
+
+      if (iconPaths.length > 0) {
+        tl.to(
+          iconPaths,
+          {
+            strokeDashoffset: 0,
+            duration: 0.55 * dScale,
+            stagger: 0.04,
+            ease: 'power2.inOut',
+          },
+          0.46
         );
       }
     }, containerRef);
@@ -167,7 +407,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           const passed = idx < activeIdx;
           return (
             <React.Fragment key={stage}>
-              <div className="flex items-center gap-1.5">
+              <div className="relative flex items-center gap-1.5 pb-1">
                 <span
                   className={`tabular-nums font-semibold ${
                     active ? 'text-[#C5A15B]' : passed ? 'text-[#191919]' : 'text-[#A3A3A3]'
@@ -178,7 +418,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 <span
                   className={
                     active
-                      ? 'border-b border-[#C5A15B] font-display font-bold text-[#191919]'
+                      ? 'font-display font-bold text-[#191919]'
                       : passed
                       ? 'text-[#525252]'
                       : 'text-[#A3A3A3]'
@@ -186,6 +426,16 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                 >
                   {stage}
                 </span>
+                {active && !reducedMotion && (
+                  <motion.span
+                    layoutId="story-ribbon-underline"
+                    transition={{ duration: 0.45, ease: [0.19, 1, 0.22, 1] }}
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C5A15B]"
+                  />
+                )}
+                {active && reducedMotion && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C5A15B]" />
+                )}
               </div>
               {idx < STORY_THREAD_STAGES.length - 1 && (
                 <span className="text-[#D8C08D]" aria-hidden="true">
@@ -269,11 +519,15 @@ function renderSlideBody({
               <img
                 src={coverBackdropAsset.dataUrl}
                 alt="خلفية بصرية للمشروع"
-                className="h-full w-full object-cover opacity-35"
+                className={`h-full w-full object-cover opacity-35 ${
+                  !reducedMotion ? 'cinematic-ken-burns' : ''
+                }`}
               />
             ) : (
               <PlaceholderFrame
                 slotId="doc-waqf-historical"
+                sharedLayoutId="shared-waqf-doc"
+                reducedMotion={reducedMotion}
                 className="h-full w-full opacity-55"
               />
             )}
@@ -283,9 +537,28 @@ function renderSlideBody({
           {/* 1. Identity First */}
           <div className="anim-identity relative z-10 flex items-center justify-between border-b border-[#E7E4DE] pb-5">
             <div className="flex items-center gap-4">
-              <PlaceholderFrame slotId="logo-university" compact objectFit="contain" className="h-16 w-16" />
-              <PlaceholderFrame slotId="logo-college" compact objectFit="contain" className="h-16 w-16" />
-              <PlaceholderFrame slotId="logo-department" compact objectFit="contain" className="h-16 w-16" />
+              <PlaceholderFrame
+                slotId="logo-university"
+                compact
+                objectFit="contain"
+                sharedLayoutId="shared-logo-university"
+                reducedMotion={reducedMotion}
+                className="h-16 w-16"
+              />
+              <PlaceholderFrame
+                slotId="logo-college"
+                compact
+                objectFit="contain"
+                reducedMotion={reducedMotion}
+                className="h-16 w-16"
+              />
+              <PlaceholderFrame
+                slotId="logo-department"
+                compact
+                objectFit="contain"
+                reducedMotion={reducedMotion}
+                className="h-16 w-16"
+              />
             </div>
             <div className="bg-[#FFFFFF]/85 px-5 py-2.5 backdrop-blur-xs border border-[#E7E4DE] text-left text-xs leading-relaxed text-[#737373]">
               <p className="font-display font-semibold text-[#191919]">{team.university}</p>
@@ -305,7 +578,7 @@ function renderSlideBody({
               <h1 className="anim-mask font-display text-[44px] font-bold leading-[1.24] text-[#191919]">
                 {team.projectTitle}
               </h1>
-              <div className="anim-line h-[2px] w-36 bg-[#C5A15B]" />
+              <div className="anim-line gold-line-sweep h-[2px] w-36 bg-[#C5A15B]" />
               <p className="anim-item max-w-2xl text-base leading-relaxed text-[#525252]">
                 {slide.summary}
               </p>
@@ -314,6 +587,8 @@ function renderSlideBody({
               <PlaceholderFrame
                 slotId="logo-project"
                 objectFit="contain"
+                sharedLayoutId="shared-logo-project"
+                reducedMotion={reducedMotion}
                 className="anim-parallax h-[250px] w-[250px] bg-[#FFFFFF]/90"
               />
             </div>
@@ -372,17 +647,19 @@ function renderSlideBody({
               <PlaceholderFrame
                 slotId="doc-waqf-historical"
                 cinematicPan
+                sharedLayoutId="shared-waqf-doc"
+                reducedMotion={reducedMotion}
                 className="anim-parallax h-full w-full"
                 caption="1. وثيقة وقفية قديمة — الأصل التاريخي المحفوظ ورقياً"
               />
             </div>
 
             <div className="col-span-2 flex flex-col items-center justify-center gap-3 text-center">
-              <div className="anim-line h-[2px] w-full bg-[#C5A15B]" />
+              <div className="anim-line gold-line-sweep h-[2px] w-full bg-[#C5A15B]" />
               <div className="anim-card border border-[#D8C08D] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#C5A15B]">
                 جسر الترابط
               </div>
-              <div className="anim-line h-[2px] w-full bg-[#C5A15B]" />
+              <div className="anim-line gold-line-sweep h-[2px] w-full bg-[#C5A15B]" />
               <p className="anim-item text-[11px] leading-relaxed text-[#737373]">
                 {slide.summary}
               </p>
@@ -392,6 +669,8 @@ function renderSlideBody({
               <PlaceholderFrame
                 slotId="photo-waqf-property"
                 cinematicPan
+                sharedLayoutId="shared-waqf-property"
+                reducedMotion={reducedMotion}
                 className="anim-parallax h-full w-full"
                 caption="2. العقار الوقفي — الواقع المكاني والتعاقدي والمالي"
               />
@@ -409,17 +688,20 @@ function renderSlideBody({
               <h2 className="anim-mask font-display text-[34px] font-bold leading-snug">
                 {slide.title}
               </h2>
-              <div className="anim-line h-[2px] w-24 bg-[#C5A15B]" />
+              <div className="anim-line gold-line-sweep h-[2px] w-24 bg-[#C5A15B]" />
               <p className="anim-item text-sm leading-relaxed text-[#737373]">{slide.summary}</p>
             </div>
             <div className="grid grid-cols-2 gap-4 flex-1 min-h-0">
               <PlaceholderFrame
                 slotId="doc-paper-registers"
+                reducedMotion={reducedMotion}
                 className="anim-parallax h-full w-full"
                 caption="السجلات والدفاتر الورقية"
               />
               <PlaceholderFrame
                 slotId="doc-basira"
+                sharedLayoutId="shared-basira-doc"
+                reducedMotion={reducedMotion}
                 className="anim-parallax h-full w-full"
                 caption="الوثائق والبصائر القديمة"
               />
@@ -517,6 +799,8 @@ function renderSlideBody({
             <PlaceholderFrame
               slotId="photo-waqf-property"
               cinematicPan
+              sharedLayoutId="shared-waqf-property"
+              reducedMotion={reducedMotion}
               className="anim-parallax flex-1 w-full"
               caption="العقار الوقفي الافتراضي في المركز"
             />
@@ -736,6 +1020,8 @@ function renderSlideBody({
             <PlaceholderFrame
               slotId="photo-ibb-governorate"
               cinematicPan
+              sharedLayoutId="shared-ibb-context"
+              reducedMotion={reducedMotion}
               className="anim-parallax h-full w-full"
               caption="الواقع الميداني والمؤسسي كنقطة انطلاق للدراسة التمهيدية"
             />
@@ -909,6 +1195,8 @@ function renderSlideBody({
             <PlaceholderFrame
               slotId="photo-gis-location"
               cinematicPan
+              sharedLayoutId="shared-gis-map"
+              reducedMotion={reducedMotion}
               className="anim-parallax h-full w-full"
               caption="ترابط الحصر المكاني GIS مع الأهداف الاستراتيجية"
             />
@@ -981,7 +1269,7 @@ function renderSlideBody({
                     className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-5"
                   >
                     <div className="flex items-center justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center border border-[#D8C08D] bg-[#FAF9F6] text-[#C5A15B]">
+                      <div className="anim-icon flex h-10 w-10 items-center justify-center border border-[#D8C08D] bg-[#FAF9F6] text-[#C5A15B]">
                         <Icon className="h-5 w-5" strokeWidth={1.6} />
                       </div>
                       <span className="tabular-nums text-xs font-bold text-[#C5A15B]">0{i + 1}</span>
@@ -997,11 +1285,15 @@ function renderSlideBody({
             <div className="col-span-5 grid grid-rows-2 gap-4 h-full">
               <PlaceholderFrame
                 slotId="photo-field-survey"
+                cinematicPan
+                reducedMotion={reducedMotion}
                 className="anim-parallax h-full w-full"
                 caption="النزول الميداني والمعاينة"
               />
               <PlaceholderFrame
                 slotId="doc-basira"
+                sharedLayoutId="shared-basira-doc"
+                reducedMotion={reducedMotion}
                 className="anim-parallax h-full w-full"
                 caption="التحليل المستندي والوثائقي"
               />
@@ -1071,6 +1363,8 @@ function renderSlideBody({
           <div className="col-span-4 h-full">
             <PlaceholderFrame
               slotId="doc-contract-sample"
+              sharedLayoutId="shared-contract-doc"
+              reducedMotion={reducedMotion}
               className="anim-parallax h-full w-full"
               caption="ربط الوظائف بواقع العقود والمعاملات"
             />
@@ -1170,6 +1464,9 @@ function renderSlideBody({
             </div>
             <PlaceholderFrame
               slotId="photo-gis-location"
+              cinematicPan
+              sharedLayoutId="shared-gis-map"
+              reducedMotion={reducedMotion}
               className="anim-parallax h-[220px] w-full"
               caption="المكون المكاني ضمن البنية المفاهيمية"
             />
@@ -1246,10 +1543,33 @@ function renderSlideBody({
           </div>
 
           <div className="grid grid-cols-4 gap-4 h-[125px]">
-            <PlaceholderFrame slotId="photo-waqf-property" compact className="h-full w-full" />
-            <PlaceholderFrame slotId="doc-waqf-historical" compact className="h-full w-full" />
-            <PlaceholderFrame slotId="doc-contract-sample" compact className="h-full w-full" />
-            <PlaceholderFrame slotId="doc-receipt-voucher" compact className="h-full w-full" />
+            <PlaceholderFrame
+              slotId="photo-waqf-property"
+              compact
+              sharedLayoutId="shared-waqf-property"
+              reducedMotion={reducedMotion}
+              className="anim-parallax h-full w-full"
+            />
+            <PlaceholderFrame
+              slotId="doc-waqf-historical"
+              compact
+              sharedLayoutId="shared-waqf-doc"
+              reducedMotion={reducedMotion}
+              className="anim-parallax h-full w-full"
+            />
+            <PlaceholderFrame
+              slotId="doc-contract-sample"
+              compact
+              sharedLayoutId="shared-contract-doc"
+              reducedMotion={reducedMotion}
+              className="anim-parallax h-full w-full"
+            />
+            <PlaceholderFrame
+              slotId="doc-receipt-voucher"
+              compact
+              reducedMotion={reducedMotion}
+              className="anim-parallax h-full w-full"
+            />
           </div>
         </div>
       );
@@ -1286,8 +1606,22 @@ function renderSlideBody({
         <div className="flex h-full flex-col justify-between">
           <div className="anim-item flex items-center justify-between border-b border-[#E7E4DE] pb-4">
             <div className="flex items-center gap-4">
-              <PlaceholderFrame slotId="logo-university" compact objectFit="contain" className="h-14 w-14" />
-              <PlaceholderFrame slotId="logo-project" compact objectFit="contain" className="h-14 w-14" />
+              <PlaceholderFrame
+                slotId="logo-university"
+                compact
+                objectFit="contain"
+                sharedLayoutId="shared-logo-university"
+                reducedMotion={reducedMotion}
+                className="h-14 w-14"
+              />
+              <PlaceholderFrame
+                slotId="logo-project"
+                compact
+                objectFit="contain"
+                sharedLayoutId="shared-logo-project"
+                reducedMotion={reducedMotion}
+                className="h-14 w-14"
+              />
             </div>
             <div className="text-left text-xs text-[#737373]">
               <p className="font-display font-semibold text-[#191919]">{team.university}</p>
@@ -1301,7 +1635,7 @@ function renderSlideBody({
               <h2 className="anim-mask font-display text-[38px] font-bold leading-snug text-[#191919]">
                 {slide.title}
               </h2>
-              <div className="anim-line h-[2px] w-28 bg-[#C5A15B]" />
+              <div className="anim-line gold-line-sweep h-[2px] w-28 bg-[#C5A15B]" />
               <p className="anim-item text-base leading-relaxed text-[#525252]">{slide.summary}</p>
               <div className="anim-card border border-[#C5A15B] bg-[#FFFFFF] p-5 space-y-3">
                 <p className="font-display text-xl font-bold text-[#191919]">
@@ -1330,54 +1664,54 @@ function renderSlideBody({
 
 const TechMiniDiagram: React.FC<{ index: number }> = ({ index }) => {
   return (
-    <svg viewBox="0 0 48 48" className="h-11 w-11 shrink-0 text-[#C5A15B]">
+    <svg viewBox="0 0 48 48" className="anim-icon h-11 w-11 shrink-0 text-[#C5A15B]">
       <rect x="2" y="2" width="44" height="44" rx="4" fill="#FAF9F6" stroke="#E7E4DE" strokeWidth="1.2" />
       {index === 0 && (
         // OCR scan lines over document
         <g stroke="currentColor" strokeWidth="1.6" fill="none">
           <rect x="13" y="10" width="22" height="28" rx="2" stroke="#191919" strokeOpacity="0.4" />
-          <line x1="10" y1="22" x2="38" y2="22" />
-          <line x1="17" y1="16" x2="31" y2="16" strokeOpacity="0.5" />
-          <line x1="17" y1="28" x2="29" y2="28" strokeOpacity="0.5" />
+          <line x1="10" y1="22" x2="38" y2="22" className="anim-icon-path" />
+          <line x1="17" y1="16" x2="31" y2="16" strokeOpacity="0.5" className="anim-icon-path" />
+          <line x1="17" y1="28" x2="29" y2="28" strokeOpacity="0.5" className="anim-icon-path" />
         </g>
       )}
       {index === 1 && (
         // GIS map pin & polygon
         <g stroke="currentColor" strokeWidth="1.6" fill="none">
-          <polygon points="10,34 18,16 36,20 30,36" stroke="#191919" strokeOpacity="0.45" />
+          <polygon points="10,34 18,16 36,20 30,36" stroke="#191919" strokeOpacity="0.45" className="anim-icon-path" />
           <circle cx="24" cy="24" r="4" fill="currentColor" />
         </g>
       )}
       {index === 2 && (
         // PostGIS spatial database cylinder + grid
         <g stroke="currentColor" strokeWidth="1.5" fill="none">
-          <ellipse cx="24" cy="14" rx="12" ry="4.5" />
-          <path d="M12 14 v18 c0 2.5 5.4 4.5 12 4.5 s12-2 12-4.5 V14" stroke="#191919" strokeOpacity="0.5" />
+          <ellipse cx="24" cy="14" rx="12" ry="4.5" className="anim-icon-path" />
+          <path d="M12 14 v18 c0 2.5 5.4 4.5 12 4.5 s12-2 12-4.5 V14" stroke="#191919" strokeOpacity="0.5" className="anim-icon-path" />
           <circle cx="24" cy="25" r="3" />
         </g>
       )}
       {index === 3 && (
         // Clean Architecture concentric rings
         <g stroke="currentColor" strokeWidth="1.4" fill="none">
-          <circle cx="24" cy="24" r="14" stroke="#191919" strokeOpacity="0.35" />
-          <circle cx="24" cy="24" r="9" />
+          <circle cx="24" cy="24" r="14" stroke="#191919" strokeOpacity="0.35" className="anim-icon-path" />
+          <circle cx="24" cy="24" r="9" className="anim-icon-path" />
           <circle cx="24" cy="24" r="3.5" fill="currentColor" />
         </g>
       )}
       {index === 4 && (
         // RESTful APIs two-way exchange
         <g stroke="currentColor" strokeWidth="1.6" fill="none">
-          <line x1="12" y1="18" x2="34" y2="18" />
-          <polyline points="29,14 34,18 29,22" />
-          <line x1="36" y1="30" x2="14" y2="30" stroke="#191919" strokeOpacity="0.5" />
-          <polyline points="19,26 14,30 19,34" stroke="#191919" strokeOpacity="0.5" />
+          <line x1="12" y1="18" x2="34" y2="18" className="anim-icon-path" />
+          <polyline points="29,14 34,18 29,22" className="anim-icon-path" />
+          <line x1="36" y1="30" x2="14" y2="30" stroke="#191919" strokeOpacity="0.5" className="anim-icon-path" />
+          <polyline points="19,26 14,30 19,34" stroke="#191919" strokeOpacity="0.5" className="anim-icon-path" />
         </g>
       )}
       {index === 5 && (
         // SHA-256 integrity hash seal
         <g stroke="currentColor" strokeWidth="1.5" fill="none">
-          <path d="M24 10 L35 15 V25 C35 31 29.5 35.5 24 38 C18.5 35.5 13 31 13 25 V15 Z" />
-          <polyline points="19,24 23,28 30,20" stroke="#191919" strokeOpacity="0.7" />
+          <path d="M24 10 L35 15 V25 C35 31 29.5 35.5 24 38 C18.5 35.5 13 31 13 25 V15 Z" className="anim-icon-path" />
+          <polyline points="19,24 23,28 30,20" stroke="#191919" strokeOpacity="0.7" className="anim-icon-path" />
         </g>
       )}
     </svg>

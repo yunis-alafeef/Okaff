@@ -4,6 +4,12 @@ const DB_NAME = 'waqf_ibb_presentation_studio_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'assets';
 const OVERRIDES_STORAGE_KEY = 'waqf_ibb_presentation_overrides_v1';
+const SETTINGS_STORAGE_KEY = 'waqf_ibb_presentation_settings_v1';
+
+export interface PresentationSettings {
+  lastSlideIndex: number;
+  soundEnabled: boolean;
+}
 
 function openAssetDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -82,16 +88,17 @@ export function loadPresentationOverrides(): PresentationOverrides {
   try {
     const raw = localStorage.getItem(OVERRIDES_STORAGE_KEY);
     if (!raw) {
-      return { team: {}, sections: {}, slides: {} };
+      return { team: {}, sections: {}, slides: {}, studies: {} };
     }
     const parsed = JSON.parse(raw) as Partial<PresentationOverrides>;
     return {
       team: parsed.team ?? {},
       sections: parsed.sections ?? {},
       slides: parsed.slides ?? {},
+      studies: parsed.studies ?? {},
     };
   } catch {
-    return { team: {}, sections: {}, slides: {} };
+    return { team: {}, sections: {}, slides: {}, studies: {} };
   }
 }
 
@@ -101,6 +108,33 @@ export function savePresentationOverrides(overrides: PresentationOverrides): voi
 
 export function clearPresentationOverrides(): void {
   localStorage.removeItem(OVERRIDES_STORAGE_KEY);
+}
+
+export function loadPresentationSettings(): PresentationSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) {
+      return { lastSlideIndex: 0, soundEnabled: false };
+    }
+    const parsed = JSON.parse(raw) as Partial<PresentationSettings>;
+    return {
+      lastSlideIndex:
+        typeof parsed.lastSlideIndex === 'number' && parsed.lastSlideIndex >= 0
+          ? Math.min(29, parsed.lastSlideIndex)
+          : 0,
+      soundEnabled: Boolean(parsed.soundEnabled),
+    };
+  } catch {
+    return { lastSlideIndex: 0, soundEnabled: false };
+  }
+}
+
+export function savePresentationSettings(settings: PresentationSettings): void {
+  localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+}
+
+export function clearPresentationSettings(): void {
+  localStorage.removeItem(SETTINGS_STORAGE_KEY);
 }
 
 const ACCEPTED_MIME_TYPES = new Set([
@@ -124,7 +158,6 @@ export async function optimizeAndReadImageFile(
     throw new Error('حجم الصورة يتجاوز الحد الأقصى المسموح به (20 ميجابايت).');
   }
 
-  // Keep SVG files lossless as data URI
   if (file.type === 'image/svg+xml' || ext === 'svg') {
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
@@ -142,7 +175,6 @@ export async function optimizeAndReadImageFile(
     };
   }
 
-  // Raster optimization: scale down if larger than 1920px while preserving transparency for PNG/WebP
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -171,7 +203,6 @@ export async function optimizeAndReadImageFile(
     }
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
-    // Preserve PNG alpha if PNG, otherwise encode high quality WebP/JPEG
     const isPng = file.type === 'image/png' || ext === 'png';
     const outputMime = isPng ? 'image/png' : 'image/webp';
     const quality = isPng ? undefined : 0.88;

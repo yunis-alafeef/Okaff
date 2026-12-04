@@ -9,9 +9,12 @@ import {
   Trash2,
   Upload,
   Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { usePresentation } from '../context/PresentationContext';
 import { AssetCategory, AssetSlotDefinition } from '../types/presentation';
+import { PWAInstallButton } from './PWAInstallButton';
 
 type StudioTab = 'identity' | 'academic' | 'studies' | 'team' | 'content';
 
@@ -34,6 +37,9 @@ export const AssetStudio: React.FC = () => {
     updatePreviousStudy,
     resetSlideOverride,
     resetAllOverrides,
+    resetEntirePresentation,
+    soundEnabled,
+    toggleSound,
     showToast,
   } = usePresentation();
 
@@ -47,6 +53,7 @@ export const AssetStudio: React.FC = () => {
   const [selectedSlideId, setSelectedSlideId] = useState<number>(1);
   const [dragOverSlotId, setDragOverSlotId] = useState<string | null>(null);
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   useEffect(() => {
     if (studioFocusSlotId) {
@@ -122,21 +129,30 @@ export const AssetStudio: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <PWAInstallButton compact />
+            <button
+              type="button"
+              onClick={toggleSound}
+              className="inline-flex items-center gap-1.5 border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-1.5 text-[#191919] hover:border-[#C5A15B]"
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-[#C5A15B]" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-[#737373]" />
+              )}
+              <span>{soundEnabled ? 'الصوت مفعّل' : 'الوضع الصامت'}</span>
+            </button>
             <span className="text-[#737373] tabular-nums">
               الصور المرفوعة: {Object.keys(assets).length} / {assetSlots.length}
             </span>
             <button
               type="button"
-              onClick={() => {
-                if (window.confirm('هل تريد استعادة جميع الصور الافتراضية؟')) {
-                  void resetAllAssets();
-                }
-              }}
-              className="inline-flex items-center gap-1.5 border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-1.5 text-[#191919] hover:border-[#C5A15B]"
+              onClick={() => setConfirmResetOpen(true)}
+              className="inline-flex items-center gap-1.5 border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-1.5 text-[#191919] hover:border-red-300 hover:text-red-700"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>تصفير الصور</span>
+              <span>إعادة ضبط العرض إلى الإعدادات الافتراضية</span>
             </button>
           </div>
         </div>
@@ -497,6 +513,39 @@ export const AssetStudio: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* Confirmation Modal for Full Reset */}
+      {confirmResetOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md border border-[#E7E4DE] bg-[#FFFFFF] p-6 shadow-xl">
+            <h3 className="font-display text-base font-bold text-[#191919]">
+              تأكيد إعادة ضبط العرض إلى الإعدادات الافتراضية
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#525252]">
+              سيؤدي هذا الإجراء إلى حذف كافة الصور المرفوعة والتعديلات النصية على أسماء الطلاب والمشرف والشرائح، والعودة إلى الحالة الافتراضية للعرض. هل ترغب في المتابعة؟
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen(false)}
+                className="border border-[#E7E4DE] bg-[#FAF9F6] px-4 py-2 text-xs font-medium text-[#191919] hover:border-[#C5A15B]"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmResetOpen(false);
+                  void resetEntirePresentation();
+                }}
+                className="bg-red-700 px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-red-800"
+              >
+                نعم، إعادة الضبط بالكامل
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
