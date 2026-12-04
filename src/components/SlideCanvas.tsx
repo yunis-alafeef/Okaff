@@ -1,0 +1,1385 @@
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import {
+  ClipboardList,
+  Compass,
+  FileSearch,
+  MapPinned,
+  MessageSquare,
+} from 'lucide-react';
+import { usePresentation } from '../context/PresentationContext';
+import { STORY_THREAD_STAGES } from '../data/defaultPresentation';
+import {
+  PreviousStudyItem,
+  SlideContent,
+  StoredAsset,
+  StudentSection,
+  TeamMetadata,
+} from '../types/presentation';
+import { ConceptualDiagram } from './diagrams/ConceptualDiagrams';
+import { PlaceholderFrame } from './PlaceholderFrame';
+
+interface SlideCanvasProps {
+  slide: SlideContent;
+  section: StudentSection;
+  team: TeamMetadata;
+  speakerName: string;
+  reducedMotion: boolean;
+}
+
+export const SlideCanvas: React.FC<SlideCanvasProps> = ({
+  slide,
+  section,
+  team,
+  speakerName,
+  reducedMotion,
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { previousStudies, assets } = usePresentation();
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    if (reducedMotion) {
+      gsap.set(
+        root.querySelectorAll(
+          '.anim-identity, .anim-mask, .anim-item, .anim-line, .anim-card, .anim-parallax'
+        ),
+        {
+          opacity: 1,
+          y: 0,
+          x: 0,
+          scale: 1,
+          scaleX: 1,
+          clipPath: 'inset(0% 0% 0% 0%)',
+        }
+      );
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      const identity = root.querySelectorAll('.anim-identity');
+      const lines = root.querySelectorAll('.anim-line');
+      const masks = root.querySelectorAll('.anim-mask');
+      const items = root.querySelectorAll('.anim-item');
+      const cards = root.querySelectorAll('.anim-card');
+      const parallax = root.querySelectorAll('.anim-parallax');
+
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+      // Slide 1 special choreography: identity first, then title, then details
+      if (slide.id === 1 && identity.length > 0) {
+        tl.fromTo(
+          identity,
+          { y: -12, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.55, stagger: 0.08 }
+        );
+      }
+
+      if (lines.length > 0) {
+        tl.fromTo(
+          lines,
+          { scaleX: 0, transformOrigin: 'right center' },
+          { scaleX: 1, duration: 0.7, stagger: 0.08 },
+          slide.id === 1 ? 0.35 : 0
+        );
+      }
+
+      if (masks.length > 0) {
+        tl.fromTo(
+          masks,
+          { y: 26, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' },
+          {
+            y: 0,
+            opacity: 1,
+            clipPath: 'inset(0% 0% 0% 0%)',
+            duration: 0.65,
+            stagger: 0.09,
+          },
+          slide.id === 1 ? 0.35 : 0.08
+        );
+      }
+
+      if (items.length > 0) {
+        tl.fromTo(
+          items,
+          { y: 16, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.5, stagger: 0.07 },
+          slide.id === 1 ? 0.65 : 0.22
+        );
+      }
+
+      if (cards.length > 0) {
+        tl.fromTo(
+          cards,
+          { y: 22, opacity: 0, scale: 0.97 },
+          { y: 0, opacity: 1, scale: 1, duration: 0.55, stagger: 0.08 },
+          slide.id === 1 ? 0.85 : 0.28
+        );
+      }
+
+      if (parallax.length > 0) {
+        tl.fromTo(
+          parallax,
+          { scale: 1.06, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.9, ease: 'power2.out' },
+          0.12
+        );
+      }
+    }, containerRef);
+
+    return () => {
+      ctx.revert();
+    };
+  }, [slide.id, reducedMotion]);
+
+  const HeaderChrome = () => (
+    <div className="flex items-center justify-between border-b border-[#E7E4DE] pb-4">
+      <div className="flex items-center gap-3 text-xs tracking-wide text-[#737373]">
+        <span className="font-display font-semibold text-[#C5A15B] tabular-nums">
+          {String(slide.id).padStart(2, '0')} / 30
+        </span>
+        <span aria-hidden="true">·</span>
+        <span className="font-medium text-[#191919]">
+          {section.defaultStudentLabel}: {speakerName}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{section.title}</span>
+      </div>
+      <div className="flex items-center gap-3 text-xs text-[#737373]">
+        {slide.isHypotheticalCase && (
+          <span className="border border-[#D8C08D] bg-[#FAF9F6] px-3 py-1 font-medium text-[#191919]">
+            {slide.hypotheticalNote ?? 'مثال توضيحي افتراضي لأغراض الشرح'}
+          </span>
+        )}
+        <span>{slide.kicker}</span>
+      </div>
+    </div>
+  );
+
+  const StoryRibbon = ({ activeIdx }: { activeIdx?: number }) => {
+    if (activeIdx === undefined) return null;
+    return (
+      <div className="anim-item flex items-center justify-between border-t border-[#E7E4DE] pt-3 text-[11.5px]">
+        {STORY_THREAD_STAGES.map((stage, idx) => {
+          const active = idx === activeIdx;
+          const passed = idx < activeIdx;
+          return (
+            <React.Fragment key={stage}>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`tabular-nums font-semibold ${
+                    active ? 'text-[#C5A15B]' : passed ? 'text-[#191919]' : 'text-[#A3A3A3]'
+                  }`}
+                >
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span
+                  className={
+                    active
+                      ? 'border-b border-[#C5A15B] font-display font-bold text-[#191919]'
+                      : passed
+                      ? 'text-[#525252]'
+                      : 'text-[#A3A3A3]'
+                  }
+                >
+                  {stage}
+                </span>
+              </div>
+              {idx < STORY_THREAD_STAGES.length - 1 && (
+                <span className="text-[#D8C08D]" aria-hidden="true">
+                  ←
+                </span>
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
+    );
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className="editorial-paper relative flex h-full w-full flex-col justify-between overflow-hidden px-16 py-11 text-[#191919]"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-0 h-28 w-28 border-b border-r border-[#E7E4DE]/60"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 right-0 h-24 w-24 border-t border-l border-[#E7E4DE]/60"
+      />
+
+      {slide.id !== 1 && slide.id !== 30 && <HeaderChrome />}
+
+      <div className="relative flex-1 overflow-hidden py-5">
+        {renderSlideBody({
+          slide,
+          team,
+          reducedMotion,
+          previousStudies,
+          assets,
+        })}
+      </div>
+
+      {slide.id !== 1 && slide.id !== 30 && (
+        <div className="flex flex-col gap-2">
+          <StoryRibbon activeIdx={slide.storyStageIndex} />
+          <div className="flex items-center justify-between text-[11px] text-[#737373]">
+            <span>{team.projectTitle}</span>
+            <span className="tabular-nums">
+              {section.defaultStudentLabel} · {section.durationMinutes} دقائق
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface BodyProps {
+  slide: SlideContent;
+  team: TeamMetadata;
+  reducedMotion: boolean;
+  previousStudies: PreviousStudyItem[];
+  assets: Record<string, StoredAsset>;
+}
+
+function renderSlideBody({
+  slide,
+  team,
+  reducedMotion,
+  previousStudies,
+  assets,
+}: BodyProps): React.ReactNode {
+  const coverBackdropAsset =
+    assets['photo-ibb-governorate'] ?? assets['doc-waqf-historical'];
+
+  switch (slide.id) {
+    // 01 — LUXURY COVER (partial document/Yemeni property backdrop + translucent white overlays + gold lines)
+    case 1:
+      return (
+        <div className="relative flex h-full flex-col justify-between">
+          {/* Partial Visual Background Layer */}
+          <div className="pointer-events-none absolute inset-y-4 left-0 w-[46%] overflow-hidden border border-[#E7E4DE]/70">
+            {coverBackdropAsset ? (
+              <img
+                src={coverBackdropAsset.dataUrl}
+                alt="خلفية بصرية للمشروع"
+                className="h-full w-full object-cover opacity-35"
+              />
+            ) : (
+              <PlaceholderFrame
+                slotId="doc-waqf-historical"
+                className="h-full w-full opacity-55"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-l from-[#FAF9F6] via-[#FAF9F6]/70 to-[#FAF9F6]/30" />
+          </div>
+
+          {/* 1. Identity First */}
+          <div className="anim-identity relative z-10 flex items-center justify-between border-b border-[#E7E4DE] pb-5">
+            <div className="flex items-center gap-4">
+              <PlaceholderFrame slotId="logo-university" compact objectFit="contain" className="h-16 w-16" />
+              <PlaceholderFrame slotId="logo-college" compact objectFit="contain" className="h-16 w-16" />
+              <PlaceholderFrame slotId="logo-department" compact objectFit="contain" className="h-16 w-16" />
+            </div>
+            <div className="bg-[#FFFFFF]/85 px-5 py-2.5 backdrop-blur-xs border border-[#E7E4DE] text-left text-xs leading-relaxed text-[#737373]">
+              <p className="font-display font-semibold text-[#191919]">{team.university}</p>
+              <p>
+                {team.college} · {team.department}
+              </p>
+              <p className="tabular-nums font-medium text-[#C5A15B]">{team.academicYear}</p>
+            </div>
+          </div>
+
+          {/* 2. Project Title & Subtitle */}
+          <div className="relative z-10 grid grid-cols-12 items-center gap-8 py-6">
+            <div className="col-span-8 space-y-5 bg-[#FAF9F6]/85 p-6 backdrop-blur-xs border border-[#E7E4DE]/70">
+              <p className="anim-mask text-sm font-semibold tracking-wide text-[#C5A15B]">
+                {team.projectSubtitle}
+              </p>
+              <h1 className="anim-mask font-display text-[44px] font-bold leading-[1.24] text-[#191919]">
+                {team.projectTitle}
+              </h1>
+              <div className="anim-line h-[2px] w-36 bg-[#C5A15B]" />
+              <p className="anim-item max-w-2xl text-base leading-relaxed text-[#525252]">
+                {slide.summary}
+              </p>
+            </div>
+            <div className="col-span-4 flex justify-center">
+              <PlaceholderFrame
+                slotId="logo-project"
+                objectFit="contain"
+                className="anim-parallax h-[250px] w-[250px] bg-[#FFFFFF]/90"
+              />
+            </div>
+          </div>
+
+          {/* 3. Details (Supervisor + 5 Students) */}
+          <div className="anim-card relative z-10 grid grid-cols-12 items-center gap-5 border-t border-[#E7E4DE] pt-5">
+            <div className="col-span-3 border-l border-[#E7E4DE] pl-4">
+              <p className="text-xs text-[#737373]">المشرف الأكاديمي</p>
+              <p className="mt-1 font-display text-sm font-bold text-[#191919]">
+                {team.supervisorName}
+              </p>
+            </div>
+            <div className="col-span-9 grid grid-cols-5 gap-3">
+              {[
+                { num: '01', name: team.student1Name },
+                { num: '02', name: team.student2Name },
+                { num: '03', name: team.student3Name },
+                { num: '04', name: team.student4Name },
+                { num: '05', name: team.student5Name },
+              ].map((st) => (
+                <div key={st.num} className="border border-[#E7E4DE] bg-[#FFFFFF]/95 px-3 py-2.5">
+                  <span className="tabular-nums text-[11px] font-semibold text-[#C5A15B]">
+                    {st.num}
+                  </span>
+                  <p className="mt-0.5 truncate font-display text-xs font-semibold text-[#191919]">
+                    {st.name}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+
+    // 02 — WHERE DID THE IDEA START? (Zoom on Document -> Transition to Property + Core Question)
+    case 2:
+      return (
+        <div className="flex h-full flex-col justify-between gap-6">
+          <div className="grid grid-cols-12 items-end gap-8">
+            <div className="col-span-7 space-y-2">
+              <h2 className="anim-mask font-display text-[34px] font-bold leading-snug">
+                {slide.title}
+              </h2>
+              <div className="anim-line h-[2px] w-28 bg-[#C5A15B]" />
+            </div>
+            <div className="col-span-5 border border-[#C5A15B] bg-[#FFFFFF] p-4">
+              <p className="anim-item font-display text-sm font-semibold leading-relaxed text-[#191919]">
+                {slide.subtitle}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-12 items-center gap-6 flex-1 min-h-0">
+            <div className="col-span-5 h-full">
+              <PlaceholderFrame
+                slotId="doc-waqf-historical"
+                cinematicPan
+                className="anim-parallax h-full w-full"
+                caption="1. وثيقة وقفية قديمة — الأصل التاريخي المحفوظ ورقياً"
+              />
+            </div>
+
+            <div className="col-span-2 flex flex-col items-center justify-center gap-3 text-center">
+              <div className="anim-line h-[2px] w-full bg-[#C5A15B]" />
+              <div className="anim-card border border-[#D8C08D] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#C5A15B]">
+                جسر الترابط
+              </div>
+              <div className="anim-line h-[2px] w-full bg-[#C5A15B]" />
+              <p className="anim-item text-[11px] leading-relaxed text-[#737373]">
+                {slide.summary}
+              </p>
+            </div>
+
+            <div className="col-span-5 h-full">
+              <PlaceholderFrame
+                slotId="photo-waqf-property"
+                cinematicPan
+                className="anim-parallax h-full w-full"
+                caption="2. العقار الوقفي — الواقع المكاني والتعاقدي والمالي"
+              />
+            </div>
+          </div>
+        </div>
+      );
+
+    // 03 — REALITY OF WAQF MANAGEMENT (Fragmented visual composition of the 5 challenges)
+    case 3:
+      return (
+        <div className="grid h-full grid-cols-12 gap-8 items-stretch">
+          <div className="col-span-5 flex flex-col justify-between gap-4">
+            <div className="space-y-3">
+              <h2 className="anim-mask font-display text-[34px] font-bold leading-snug">
+                {slide.title}
+              </h2>
+              <div className="anim-line h-[2px] w-24 bg-[#C5A15B]" />
+              <p className="anim-item text-sm leading-relaxed text-[#737373]">{slide.summary}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4 flex-1 min-h-0">
+              <PlaceholderFrame
+                slotId="doc-paper-registers"
+                className="anim-parallax h-full w-full"
+                caption="السجلات والدفاتر الورقية"
+              />
+              <PlaceholderFrame
+                slotId="doc-basira"
+                className="anim-parallax h-full w-full"
+                caption="الوثائق والبصائر القديمة"
+              />
+            </div>
+          </div>
+
+          {/* Scattered/offset layout highlighting fragmentation */}
+          <div className="col-span-7 relative flex flex-col justify-center gap-3.5">
+            {slide.points.map((pt, i) => {
+              const offsetClass =
+                i % 2 === 0 ? 'mr-0 ml-10' : 'mr-10 ml-0';
+              return (
+                <div
+                  key={i}
+                  className={`anim-card flex items-center justify-between border border-[#E7E4DE] bg-[#FFFFFF] px-6 py-4 shadow-xs ${offsetClass}`}
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="font-display text-xl font-bold text-[#C5A15B] tabular-nums">
+                      0{i + 1}
+                    </span>
+                    <p className="text-base font-medium text-[#191919]">{pt}</p>
+                  </div>
+                  <span className="text-xs text-[#A3A3A3]">مسار منفصل</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+
+    // 04 — RESEARCH PROBLEM (Main Problem Banner + 4 Bold Sub-Problem Pillars)
+    case 4:
+      return (
+        <div className="flex h-full flex-col justify-between gap-6">
+          <div className="anim-card border border-[#C5A15B] bg-[#FFFFFF] p-7">
+            <p className="text-xs font-semibold text-[#C5A15B]">المشكلة البحثية الرئيسية</p>
+            <h2 className="anim-mask mt-2 font-display text-[32px] font-bold leading-snug text-[#191919]">
+              {slide.title}
+            </h2>
+            <p className="anim-item mt-2 text-sm text-[#737373]">{slide.summary}</p>
+          </div>
+
+          <div className="grid grid-cols-4 gap-5 flex-1">
+            {slide.points.map((pt, i) => (
+              <div
+                key={i}
+                className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-6"
+              >
+                <div className="flex items-baseline justify-between border-b border-[#F1F0EC] pb-4">
+                  <span className="font-display text-4xl font-bold text-[#E9DDBF] tabular-nums">
+                    0{i + 1}
+                  </span>
+                  <span className="text-xs font-semibold text-[#C5A15B]">مشكلة فرعية</span>
+                </div>
+                <p className="my-auto py-4 font-display text-lg font-bold leading-relaxed text-[#191919]">
+                  {pt}
+                </p>
+                <div className="h-[2px] w-12 bg-[#C5A15B]" />
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+    // 05 — OUR VISION FOR THE SOLUTION (Scattered-to-Unified Convergence Diagram)
+    case 5:
+      return (
+        <div className="flex h-full flex-col justify-between gap-4">
+          <div className="flex items-end justify-between">
+            <div>
+              <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+              <p className="anim-item mt-1 text-sm text-[#737373]">{slide.subtitle}</p>
+            </div>
+            <p className="anim-item max-w-md text-xs leading-relaxed text-[#525252]">
+              {slide.summary}
+            </p>
+          </div>
+          <div className="flex-1 border border-[#E7E4DE] bg-[#FFFFFF] p-6">
+            <ConceptualDiagram kind="scattered-to-unified" reducedMotion={reducedMotion} />
+          </div>
+        </div>
+      );
+
+    // 06 — DIGITAL WAQF ASSET (Centerpiece Slide of Section 1)
+    case 6:
+      return (
+        <div className="grid h-full grid-cols-12 gap-6 items-stretch">
+          <div className="col-span-4 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <h2 className="anim-mask font-display text-[28px] font-bold leading-snug">
+                {slide.title}
+              </h2>
+              <p className="anim-item text-xs leading-relaxed text-[#737373]">{slide.summary}</p>
+            </div>
+            <PlaceholderFrame
+              slotId="photo-waqf-property"
+              cinematicPan
+              className="anim-parallax flex-1 w-full"
+              caption="العقار الوقفي الافتراضي في المركز"
+            />
+            <div className="anim-card border border-[#C5A15B] bg-[#FFFFFF] p-4">
+              <p className="font-display text-sm font-bold leading-relaxed text-[#191919]">
+                {slide.quoteOrCallout}
+              </p>
+            </div>
+          </div>
+
+          <div className="col-span-8 border border-[#E7E4DE] bg-[#FFFFFF] p-5 flex items-center">
+            <ConceptualDiagram kind="digital-waqf-hub" reducedMotion={reducedMotion} />
+          </div>
+        </div>
+      );
+
+    // 07 — WHAT IS WAQF & PROPERTY CLASSIFICATIONS
+    case 7:
+      return (
+        <div className="grid h-full grid-cols-12 gap-8 items-stretch">
+          <div className="col-span-5 flex flex-col justify-between">
+            <div className="space-y-3">
+              <h2 className="anim-mask font-display text-[34px] font-bold leading-snug">
+                {slide.title}
+              </h2>
+              <div className="anim-line h-[2px] w-24 bg-[#C5A15B]" />
+              <p className="anim-item text-sm leading-relaxed text-[#737373]">{slide.summary}</p>
+            </div>
+            <div className="space-y-3 my-auto">
+              {slide.points.map((pt, i) => {
+                const [head, body] = pt.split(':');
+                return (
+                  <div key={i} className="anim-card border border-[#E7E4DE] bg-[#FFFFFF] p-4">
+                    <h3 className="font-display text-sm font-bold text-[#C5A15B]">{head}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-[#191919]">{body}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="col-span-7 flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-7">
+            <div>
+              <span className="text-xs font-semibold text-[#C5A15B]">تصنيف الممتلكات الوقفية</span>
+              <h3 className="mt-1 font-display text-2xl font-bold text-[#191919]">
+                الأنواع الخمسة الواردة في الفصل الأول
+              </h3>
+              <div className="my-4 h-[1px] w-20 bg-[#E7E4DE]" />
+            </div>
+            <div className="grid grid-cols-1 gap-3 flex-1 content-center">
+              {(slide.secondaryPoints ?? []).map((kind, i) => (
+                <div
+                  key={kind}
+                  className="anim-card flex items-center justify-between border border-[#E7E4DE] bg-[#FAF9F6] px-5 py-4"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="tabular-nums font-display text-lg font-bold text-[#C5A15B]">
+                      0{i + 1}
+                    </span>
+                    <span className="font-display text-base font-bold text-[#191919]">{kind}</span>
+                  </div>
+                  <span className="text-xs text-[#737373]">تصنيف وقفي معتمد</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+
+    // 08 — 6 PARTIES OF THE WAQF SYSTEM
+    case 8:
+      return (
+        <div className="flex h-full flex-col justify-between gap-4">
+          <div className="flex items-end justify-between">
+            <div>
+              <h2 className="anim-mask font-display text-[32px] font-bold">{slide.title}</h2>
+              <p className="anim-item text-sm text-[#737373]">{slide.subtitle}</p>
+            </div>
+          </div>
+          <div className="flex-1 border border-[#E7E4DE] bg-[#FFFFFF] p-6">
+            <ConceptualDiagram kind="waqf-parties" reducedMotion={reducedMotion} />
+          </div>
+        </div>
+      );
+
+    // 09 — SUPPORTING CONCEPTS & TECHNOLOGIES (6 Cards with small custom SVG graphics + Scientific Caution)
+    case 9:
+      return (
+        <div className="flex h-full flex-col justify-between gap-4">
+          <div className="flex items-end justify-between">
+            <div>
+              <h2 className="anim-mask font-display text-[32px] font-bold">{slide.title}</h2>
+              <p className="anim-item text-sm text-[#737373]">{slide.subtitle}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4 flex-1">
+            {slide.points.map((pt, idx) => {
+              const [techAndName, desc] = pt.split('—');
+              const [code, arName] = (techAndName ?? '').split(':');
+              return (
+                <div
+                  key={idx}
+                  className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="font-display text-base font-bold text-[#C5A15B]">
+                        {code?.trim()}
+                      </span>
+                      <h3 className="mt-0.5 font-display text-sm font-bold text-[#191919]">
+                        {arName?.trim()}
+                      </h3>
+                    </div>
+                    <TechMiniDiagram index={idx} />
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-[#525252]">
+                    {desc?.trim()}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="anim-item border border-[#C5A15B] bg-[#FFFFFF] px-5 py-2.5 text-xs font-semibold text-[#191919]">
+            {slide.quoteOrCallout}
+          </div>
+        </div>
+      );
+
+    // 10 — PREVIOUS STUDIES (Editable slots synced with Asset Studio, zero invented titles)
+    case 10:
+      return (
+        <div className="flex h-full flex-col justify-between gap-4">
+          <div className="flex items-end justify-between gap-6">
+            <div>
+              <h2 className="anim-mask font-display text-[32px] font-bold">{slide.title}</h2>
+              <p className="anim-item text-sm text-[#737373]">{slide.subtitle}</p>
+            </div>
+            <p className="anim-item max-w-md border border-[#E7E4DE] bg-[#FFFFFF] px-4 py-2 text-[11px] text-[#737373]">
+              {slide.quoteOrCallout}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-6 flex-1 min-h-0">
+            {previousStudies.map((study, idx) => (
+              <div
+                key={study.id}
+                className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-5"
+              >
+                <div className="h-[195px] w-full">
+                  <PlaceholderFrame
+                    slotId={study.slotId}
+                    objectFit="contain"
+                    className="h-full w-full"
+                  />
+                </div>
+                <div className="mt-3 flex-1 space-y-2 border-t border-[#F1F0EC] pt-3">
+                  <span className="tabular-nums text-[11px] font-bold text-[#C5A15B]">
+                    الدراسة 0{idx + 1}
+                  </span>
+                  <h3 className="font-display text-sm font-bold leading-snug text-[#191919]">
+                    {study.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-[#525252]">
+                    <strong className="text-[#191919]">الفكرة:</strong> {study.idea}
+                  </p>
+                  <p className="text-xs leading-relaxed text-[#525252]">
+                    <strong className="text-[#C5A15B]">الاستفادة:</strong> {study.benefit}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+    // 11 — THEORETICAL LINK & TARGETED INTEGRATION
+    case 11:
+      return (
+        <div className="flex h-full flex-col justify-between gap-6">
+          <div className="max-w-4xl space-y-2">
+            <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+            <p className="anim-item text-sm leading-relaxed text-[#737373]">{slide.summary}</p>
+          </div>
+          <div className="grid grid-cols-3 gap-5 flex-1">
+            {slide.points.map((pt, i) => {
+              const [title, detail] = pt.split(':');
+              return (
+                <div
+                  key={i}
+                  className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-6"
+                >
+                  <div>
+                    <span className="tabular-nums font-display text-xs font-bold text-[#C5A15B]">
+                      محور 0{i + 1}
+                    </span>
+                    <h3 className="mt-2 font-display text-lg font-bold text-[#191919]">
+                      {title}
+                    </h3>
+                    <div className="my-3 h-[1px] w-12 bg-[#E9DDBF]" />
+                    <p className="text-sm leading-relaxed text-[#525252]">{detail}</p>
+                  </div>
+                  <span className="text-[11px] text-[#737373]">تكامل مستهدف في التصور</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+
+    // 12 — WHY A PRELIMINARY STUDY? (From Current Reality to Project Concept)
+    case 12:
+      return (
+        <div className="grid h-full grid-cols-12 gap-8 items-stretch">
+          <div className="col-span-5 h-full">
+            <PlaceholderFrame
+              slotId="photo-ibb-governorate"
+              cinematicPan
+              className="anim-parallax h-full w-full"
+              caption="الواقع الميداني والمؤسسي كنقطة انطلاق للدراسة التمهيدية"
+            />
+          </div>
+          <div className="col-span-7 flex flex-col justify-between py-2">
+            <div className="space-y-3">
+              <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+              <p className="anim-item text-sm leading-relaxed text-[#737373]">{slide.summary}</p>
+            </div>
+            <div className="space-y-3 my-4">
+              {slide.points.map((pt, i) => (
+                <div
+                  key={i}
+                  className="anim-card flex items-center justify-between border border-[#E7E4DE] bg-[#FFFFFF] px-6 py-4"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="tabular-nums font-display text-xl font-bold text-[#C5A15B]">
+                      0{i + 1}
+                    </span>
+                    <span className="font-display text-base font-bold text-[#191919]">{pt}</span>
+                  </div>
+                  {i < slide.points.length - 1 ? (
+                    <span className="text-xs text-[#C5A15B]">يمهّد إلى ↓</span>
+                  ) : (
+                    <span className="text-xs font-semibold text-[#191919]">قرار المشروع</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+
+    // 13 — METHODOLOGY: WATERFALL MODEL
+    case 13:
+      return (
+        <div className="grid h-full grid-cols-12 gap-8 items-center">
+          <div className="col-span-4 space-y-5">
+            <h2 className="anim-mask font-display text-[32px] font-bold leading-snug">
+              {slide.title}
+            </h2>
+            <div className="anim-line h-[2px] w-24 bg-[#C5A15B]" />
+            <p className="anim-item text-sm leading-relaxed text-[#525252]">{slide.summary}</p>
+            <div className="space-y-2.5">
+              {slide.points.map((pt, i) => (
+                <div key={i} className="anim-card border border-[#E7E4DE] bg-[#FFFFFF] p-4 text-xs leading-relaxed text-[#191919]">
+                  {pt}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="col-span-8 h-full border border-[#E7E4DE] bg-[#FFFFFF] p-6 flex items-center">
+            <ConceptualDiagram kind="waterfall-path" reducedMotion={reducedMotion} />
+          </div>
+        </div>
+      );
+
+    // 14 — FIVE WATERFALL STAGES JOURNEY
+    case 14:
+      return (
+        <div className="flex h-full flex-col justify-between gap-6">
+          <div className="flex items-end justify-between">
+            <div>
+              <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+              <p className="anim-item mt-1 text-sm text-[#737373]">{slide.summary}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-5 gap-4 flex-1 items-stretch">
+            {slide.points.map((pt, i) => (
+              <div
+                key={i}
+                className={`anim-card flex flex-col justify-between border p-6 ${
+                  i === 0
+                    ? 'border-[#C5A15B] bg-[#FFFFFF] ring-1 ring-[#C5A15B]/40'
+                    : 'border-[#E7E4DE] bg-[#FFFFFF]'
+                }`}
+              >
+                <div>
+                  <span className="tabular-nums font-display text-3xl font-bold text-[#C5A15B]">
+                    0{i + 1}
+                  </span>
+                  <div className="my-4 h-[1px] w-full bg-[#F1F0EC]" />
+                  <h3 className="font-display text-lg font-bold leading-snug text-[#191919]">
+                    {pt}
+                  </h3>
+                </div>
+                <span className="text-xs text-[#737373]">
+                  {i === 0 ? 'المرحلة قيد المناقشة الأولية' : 'مرحلة منهجية لاحقة'}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="anim-item border border-[#C5A15B] bg-[#FFFFFF] px-5 py-3 text-sm font-semibold text-[#191919]">
+            {slide.quoteOrCallout}
+          </div>
+        </div>
+      );
+
+    // 15 — PROJECT SIGNIFICANCE (Theoretical vs Practical)
+    case 15:
+      return (
+        <div className="flex h-full flex-col justify-between gap-5">
+          <div>
+            <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+            <p className="anim-item mt-1 text-sm text-[#737373]">{slide.summary}</p>
+          </div>
+          <div className="grid grid-cols-12 gap-8 flex-1 items-stretch">
+            <div className="col-span-5 flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-7">
+              <div>
+                <span className="text-xs font-semibold text-[#C5A15B]">الشق الأول</span>
+                <h3 className="mt-1 font-display text-2xl font-bold text-[#191919]">
+                  الأهمية النظرية
+                </h3>
+                <div className="my-4 h-[1.5px] w-16 bg-[#C5A15B]" />
+              </div>
+              <div className="space-y-4 my-auto">
+                {slide.points.map((pt, i) => (
+                  <div key={i} className="anim-card border border-[#E7E4DE] bg-[#FAF9F6] p-4">
+                    <span className="tabular-nums text-xs font-bold text-[#C5A15B]">0{i + 1}</span>
+                    <p className="mt-1 font-display text-base font-semibold text-[#191919]">{pt}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="col-span-7 flex flex-col justify-between border border-[#C5A15B] bg-[#FFFFFF] p-7">
+              <div>
+                <span className="text-xs font-semibold text-[#C5A15B]">الشق الثاني</span>
+                <h3 className="mt-1 font-display text-2xl font-bold text-[#191919]">
+                  الأهمية التطبيقية
+                </h3>
+                <div className="my-4 h-[1.5px] w-16 bg-[#C5A15B]" />
+              </div>
+              <div className="grid grid-cols-2 gap-4 my-auto">
+                {(slide.secondaryPoints ?? []).map((pt, i) => (
+                  <div key={i} className="anim-card border border-[#E7E4DE] bg-[#FAF9F6] p-5">
+                    <span className="tabular-nums text-xs font-bold text-[#C5A15B]">0{i + 1}</span>
+                    <p className="mt-2 font-display text-base font-semibold text-[#191919]">{pt}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
+    // 16 — PLATFORM OBJECTIVES (Main Goal + 4 Strategic Axes)
+    case 16:
+      return (
+        <div className="grid h-full grid-cols-12 gap-8 items-stretch">
+          <div className="col-span-7 flex flex-col justify-between gap-4">
+            <div className="border border-[#C5A15B] bg-[#FFFFFF] p-5">
+              <span className="text-xs font-semibold text-[#C5A15B]">الهدف الرئيسي</span>
+              <h2 className="anim-mask mt-1 font-display text-[28px] font-bold">{slide.title}</h2>
+              <p className="anim-item mt-2 text-sm leading-relaxed text-[#525252]">{slide.summary}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4 flex-1">
+              {slide.points.map((pt, i) => (
+                <div key={i} className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-5">
+                  <span className="tabular-nums font-display text-xl font-bold text-[#C5A15B]">
+                    0{i + 1}
+                  </span>
+                  <p className="mt-3 font-display text-base font-semibold leading-relaxed text-[#191919]">
+                    {pt}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="col-span-5 h-full">
+            <PlaceholderFrame
+              slotId="photo-gis-location"
+              cinematicPan
+              className="anim-parallax h-full w-full"
+              caption="ترابط الحصر المكاني GIS مع الأهداف الاستراتيجية"
+            />
+          </div>
+        </div>
+      );
+
+    // 17 — FEASIBILITY STUDY (3 Interlocking Circles + 3 Grounded Columns)
+    case 17:
+      return (
+        <div className="grid h-full grid-cols-12 gap-8 items-center">
+          <div className="col-span-5 h-full border border-[#E7E4DE] bg-[#FFFFFF] p-6 flex flex-col justify-between">
+            <div>
+              <h2 className="anim-mask font-display text-[28px] font-bold">{slide.title}</h2>
+              <p className="anim-item mt-1 text-xs text-[#737373]">{slide.subtitle}</p>
+            </div>
+            <div className="flex-1">
+              <ConceptualDiagram kind="feasibility-triad" reducedMotion={reducedMotion} />
+            </div>
+          </div>
+          <div className="col-span-7 space-y-4">
+            {slide.points.map((pt, i) => {
+              const [heading, desc] = pt.split(':');
+              return (
+                <div key={i} className="anim-card border border-[#E7E4DE] bg-[#FFFFFF] p-6">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-lg font-bold text-[#191919]">{heading}</h3>
+                    <span className="tabular-nums text-xs font-bold text-[#C5A15B]">0{i + 1}</span>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-[#525252]">{desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+
+    // 18 — INTRO TO SYSTEM ANALYSIS (Reality -> Info Gathering -> Analysis -> Requirements)
+    case 18:
+      return (
+        <div className="flex h-full flex-col justify-between gap-6">
+          <div className="max-w-4xl space-y-2">
+            <h2 className="anim-mask font-display text-[36px] font-bold">{slide.title}</h2>
+            <p className="anim-item text-base leading-relaxed text-[#525252]">{slide.summary}</p>
+          </div>
+          <div className="flex-1 border border-[#E7E4DE] bg-[#FFFFFF] p-8 flex items-center">
+            <ConceptualDiagram kind="analysis-funnel" reducedMotion={reducedMotion} />
+          </div>
+          <p className="anim-item text-xs text-[#737373]">{slide.subtitle}</p>
+        </div>
+      );
+
+    // 19 — 4 INFORMATION GATHERING METHODS (Strict Chapter 3 methods + icons/images)
+    case 19: {
+      const icons = [MessageSquare, ClipboardList, MapPinned, FileSearch];
+      return (
+        <div className="flex h-full flex-col justify-between gap-5">
+          <div>
+            <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+            <p className="anim-item mt-1 text-sm text-[#737373]">{slide.subtitle}</p>
+          </div>
+          <div className="grid grid-cols-12 gap-6 flex-1 min-h-0">
+            <div className="col-span-7 grid grid-cols-2 gap-4">
+              {slide.points.map((pt, i) => {
+                const [method, detail] = pt.split(':');
+                const Icon = icons[i] ?? FileSearch;
+                return (
+                  <div
+                    key={i}
+                    className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex h-10 w-10 items-center justify-center border border-[#D8C08D] bg-[#FAF9F6] text-[#C5A15B]">
+                        <Icon className="h-5 w-5" strokeWidth={1.6} />
+                      </div>
+                      <span className="tabular-nums text-xs font-bold text-[#C5A15B]">0{i + 1}</span>
+                    </div>
+                    <div className="mt-3">
+                      <h3 className="font-display text-lg font-bold text-[#191919]">{method}</h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#525252]">{detail}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="col-span-5 grid grid-rows-2 gap-4 h-full">
+              <PlaceholderFrame
+                slotId="photo-field-survey"
+                className="anim-parallax h-full w-full"
+                caption="النزول الميداني والمعاينة"
+              />
+              <PlaceholderFrame
+                slotId="doc-basira"
+                className="anim-parallax h-full w-full"
+                caption="التحليل المستندي والوثائقي"
+              />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 20 — WHAT DID WE INVESTIGATE? (8 Organized Grid Axes)
+    case 20:
+      return (
+        <div className="flex h-full flex-col justify-between gap-6">
+          <div className="flex items-end justify-between">
+            <div>
+              <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+              <p className="anim-item mt-1 text-sm text-[#737373]">{slide.summary}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-4 gap-5 flex-1">
+            {slide.points.map((pt, i) => (
+              <div
+                key={i}
+                className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-6"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="tabular-nums font-display text-2xl font-bold text-[#C5A15B]">
+                    0{i + 1}
+                  </span>
+                  <span className="h-[1px] w-10 bg-[#E7E4DE]" />
+                </div>
+                <h3 className="mt-4 font-display text-lg font-bold leading-snug text-[#191919]">
+                  {pt}
+                </h3>
+                <span className="mt-4 text-[11px] text-[#737373]">محور جمع وتحليل المعلومات</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+    // 21 — FUNCTIONAL REQUIREMENTS (7 Interconnected Functional Groups)
+    case 21:
+      return (
+        <div className="grid h-full grid-cols-12 gap-7 items-stretch">
+          <div className="col-span-8 flex flex-col justify-between gap-4">
+            <div>
+              <h2 className="anim-mask font-display text-[32px] font-bold">{slide.title}</h2>
+              <p className="anim-item text-sm text-[#737373]">{slide.summary}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3.5 flex-1">
+              {slide.points.map((pt, i) => (
+                <div
+                  key={i}
+                  className={`anim-card flex items-center gap-4 border border-[#E7E4DE] bg-[#FFFFFF] px-5 py-4 ${
+                    i === slide.points.length - 1 ? 'col-span-2 border-[#C5A15B] bg-[#FAF9F6]' : ''
+                  }`}
+                >
+                  <span className="tabular-nums font-display text-sm font-bold text-[#C5A15B]">
+                    FR-0{i + 1}
+                  </span>
+                  <p className="font-display text-base font-semibold text-[#191919]">{pt}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="col-span-4 h-full">
+            <PlaceholderFrame
+              slotId="doc-contract-sample"
+              className="anim-parallax h-full w-full"
+              caption="ربط الوظائف بواقع العقود والمعاملات"
+            />
+          </div>
+        </div>
+      );
+
+    // 22 — NON-FUNCTIONAL REQUIREMENTS (8 Quality Cards)
+    case 22:
+      return (
+        <div className="flex h-full flex-col justify-between gap-6">
+          <div>
+            <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+            <p className="anim-item mt-1 text-sm text-[#737373]">{slide.summary}</p>
+          </div>
+          <div className="grid grid-cols-4 gap-5 flex-1">
+            {slide.points.map((pt, i) => (
+              <div
+                key={i}
+                className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-6"
+              >
+                <div className="flex items-baseline justify-between border-b border-[#F1F0EC] pb-3">
+                  <span className="tabular-nums font-display text-2xl font-bold text-[#C5A15B]">
+                    0{i + 1}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#737373]">NFR</span>
+                </div>
+                <h3 className="my-auto py-3 font-display text-xl font-bold text-[#191919]">
+                  {pt}
+                </h3>
+                <div className="h-[2px] w-10 bg-[#E9DDBF]" />
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+    // 23 — SYSTEM USERS & GENERAL ROLES (No invented detailed permissions)
+    case 23:
+      return (
+        <div className="flex h-full flex-col justify-between gap-5">
+          <div>
+            <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+            <p className="anim-item mt-1 text-sm text-[#737373]">{slide.summary}</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3.5 flex-1 content-center">
+            {slide.points.map((pt, i) => {
+              const [role, resp] = pt.split(':');
+              return (
+                <div
+                  key={i}
+                  className="anim-card grid grid-cols-12 items-center gap-6 border border-[#E7E4DE] bg-[#FFFFFF] px-6 py-4"
+                >
+                  <div className="col-span-4 flex items-center gap-4 border-l border-[#F1F0EC] pl-4">
+                    <span className="tabular-nums font-display text-lg font-bold text-[#C5A15B]">
+                      0{i + 1}
+                    </span>
+                    <h3 className="font-display text-base font-bold text-[#191919]">{role}</h3>
+                  </div>
+                  <p className="col-span-8 text-sm leading-relaxed text-[#525252]">{resp}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+
+    // 24 — USER-PLATFORM RELATIONSHIP (Simplified Analytical Diagram)
+    case 24:
+      return (
+        <div className="flex h-full flex-col justify-between gap-4">
+          <div className="flex items-end justify-between gap-6">
+            <div>
+              <h2 className="anim-mask font-display text-[32px] font-bold">{slide.title}</h2>
+              <p className="anim-item text-sm text-[#737373]">{slide.subtitle}</p>
+            </div>
+            <p className="anim-item border border-[#D8C08D] bg-[#FFFFFF] px-4 py-2 text-xs text-[#737373]">
+              {slide.quoteOrCallout}
+            </p>
+          </div>
+          <div className="flex-1 border border-[#E7E4DE] bg-[#FFFFFF] p-5">
+            <ConceptualDiagram kind="user-platform-interaction" reducedMotion={reducedMotion} />
+          </div>
+        </div>
+      );
+
+    // 25 — GENERAL CONCEPTUAL ARCHITECTURE (No UI mockups!)
+    case 25:
+      return (
+        <div className="grid h-full grid-cols-12 gap-7 items-stretch">
+          <div className="col-span-4 flex flex-col justify-between">
+            <div className="space-y-3">
+              <h2 className="anim-mask font-display text-[32px] font-bold leading-snug">
+                {slide.title}
+              </h2>
+              <p className="anim-item text-sm leading-relaxed text-[#737373]">{slide.summary}</p>
+            </div>
+            <PlaceholderFrame
+              slotId="photo-gis-location"
+              className="anim-parallax h-[220px] w-full"
+              caption="المكون المكاني ضمن البنية المفاهيمية"
+            />
+            <p className="anim-item border border-[#D8C08D] bg-[#FFFFFF] p-3 text-xs text-[#525252]">
+              {slide.quoteOrCallout}
+            </p>
+          </div>
+          <div className="col-span-8 border border-[#E7E4DE] bg-[#FFFFFF] p-6 flex items-center">
+            <ConceptualDiagram kind="conceptual-platform-map" reducedMotion={reducedMotion} />
+          </div>
+        </div>
+      );
+
+    // 26 — CORE PROCESSES OF THE PLATFORM (8 Core Processes Map)
+    case 26:
+      return (
+        <div className="flex h-full flex-col justify-between gap-4">
+          <div>
+            <h2 className="anim-mask font-display text-[32px] font-bold">{slide.title}</h2>
+            <p className="anim-item text-sm text-[#737373]">{slide.summary}</p>
+          </div>
+          <div className="flex-1 border border-[#E7E4DE] bg-[#FFFFFF] p-6">
+            <ConceptualDiagram kind="core-processes-map" reducedMotion={reducedMotion} />
+          </div>
+        </div>
+      );
+
+    // 27 — GENERAL DATA FLOW DIAGRAM
+    case 27:
+      return (
+        <div className="flex h-full flex-col justify-between gap-5">
+          <div className="flex items-end justify-between gap-6">
+            <div>
+              <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+              <p className="anim-item mt-1 text-sm text-[#737373]">{slide.summary}</p>
+            </div>
+            <p className="anim-item border border-[#D8C08D] bg-[#FFFFFF] px-4 py-2 text-xs text-[#737373]">
+              {slide.quoteOrCallout}
+            </p>
+          </div>
+          <div className="h-[250px] border border-[#E7E4DE] bg-[#FFFFFF] p-5">
+            <ConceptualDiagram kind="general-dfd" reducedMotion={reducedMotion} />
+          </div>
+          <div className="grid grid-cols-4 gap-4">
+            {slide.points.map((pt, i) => {
+              const [head, desc] = pt.split(':');
+              return (
+                <div key={i} className="anim-card border border-[#E7E4DE] bg-[#FFFFFF] p-4">
+                  <span className="font-display text-sm font-bold text-[#C5A15B]">{head}</span>
+                  <p className="mt-1 text-xs leading-relaxed text-[#525252]">{desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+
+    // 28 — ANALYTICAL DATA FLOW EXAMPLE (Hypothetical Property + Animated 7-Step SVG)
+    case 28:
+      return (
+        <div className="flex h-full flex-col justify-between gap-4">
+          <div className="flex items-end justify-between gap-6">
+            <div>
+              <h2 className="anim-mask font-display text-[30px] font-bold">{slide.title}</h2>
+              <p className="anim-item text-sm text-[#737373]">{slide.summary}</p>
+            </div>
+            <p className="anim-item border border-[#C5A15B] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#191919]">
+              {slide.quoteOrCallout}
+            </p>
+          </div>
+
+          <div className="h-[325px] border border-[#E7E4DE] bg-[#FFFFFF] p-4">
+            <ConceptualDiagram kind="hypothetical-dfd" reducedMotion={reducedMotion} />
+          </div>
+
+          <div className="grid grid-cols-4 gap-4 h-[125px]">
+            <PlaceholderFrame slotId="photo-waqf-property" compact className="h-full w-full" />
+            <PlaceholderFrame slotId="doc-waqf-historical" compact className="h-full w-full" />
+            <PlaceholderFrame slotId="doc-contract-sample" compact className="h-full w-full" />
+            <PlaceholderFrame slotId="doc-receipt-voucher" compact className="h-full w-full" />
+          </div>
+        </div>
+      );
+
+    // 29 — HOW THE THREE CHAPTERS CONNECT
+    case 29:
+      return (
+        <div className="flex h-full flex-col justify-between gap-5">
+          <div>
+            <h2 className="anim-mask font-display text-[34px] font-bold">{slide.title}</h2>
+            <p className="anim-item mt-1 text-sm text-[#737373]">{slide.summary}</p>
+          </div>
+          <div className="h-[235px] border border-[#E7E4DE] bg-[#FFFFFF] p-5">
+            <ConceptualDiagram kind="three-chapters-link" reducedMotion={reducedMotion} />
+          </div>
+          <div className="grid grid-cols-3 gap-5 flex-1">
+            {slide.points.map((pt, i) => {
+              const [ch, desc] = pt.split('—');
+              return (
+                <div key={i} className="anim-card flex flex-col justify-between border border-[#E7E4DE] bg-[#FFFFFF] p-5">
+                  <span className="font-display text-sm font-bold text-[#C5A15B]">{ch?.trim()}</span>
+                  <p className="mt-2 text-sm leading-relaxed text-[#191919]">{desc?.trim()}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+
+    // 30 — GRAND CONCLUSION & Q&A
+    case 30:
+    default:
+      return (
+        <div className="flex h-full flex-col justify-between">
+          <div className="anim-item flex items-center justify-between border-b border-[#E7E4DE] pb-4">
+            <div className="flex items-center gap-4">
+              <PlaceholderFrame slotId="logo-university" compact objectFit="contain" className="h-14 w-14" />
+              <PlaceholderFrame slotId="logo-project" compact objectFit="contain" className="h-14 w-14" />
+            </div>
+            <div className="text-left text-xs text-[#737373]">
+              <p className="font-display font-semibold text-[#191919]">{team.university}</p>
+              <p>{team.academicYear}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-12 items-center gap-8 py-4 flex-1">
+            <div className="col-span-6 space-y-5">
+              <p className="anim-item text-sm font-semibold text-[#C5A15B]">{slide.kicker}</p>
+              <h2 className="anim-mask font-display text-[38px] font-bold leading-snug text-[#191919]">
+                {slide.title}
+              </h2>
+              <div className="anim-line h-[2px] w-28 bg-[#C5A15B]" />
+              <p className="anim-item text-base leading-relaxed text-[#525252]">{slide.summary}</p>
+              <div className="anim-card border border-[#C5A15B] bg-[#FFFFFF] p-5 space-y-3">
+                <p className="font-display text-xl font-bold text-[#191919]">
+                  {slide.quoteOrCallout}
+                </p>
+                <div className="h-[1px] w-16 bg-[#E9DDBF]" />
+                <p className="font-display text-base font-semibold text-[#C5A15B]">
+                  شكراً لحسن استماعكم · المناقشة والأسئلة
+                </p>
+              </div>
+            </div>
+
+            <div className="col-span-6 h-[390px] border border-[#E7E4DE] bg-[#FFFFFF] p-4 flex items-center justify-center">
+              <ConceptualDiagram kind="closing-convergence" reducedMotion={reducedMotion} />
+            </div>
+          </div>
+
+          <div className="anim-item flex items-center justify-between border-t border-[#E7E4DE] pt-3 text-xs text-[#737373]">
+            <span>إشراف: {team.supervisorName}</span>
+            <span>نهاية العرض التقديمي (30 / 30) · المناقشة الأولية</span>
+          </div>
+        </div>
+      );
+  }
+}
+
+const TechMiniDiagram: React.FC<{ index: number }> = ({ index }) => {
+  return (
+    <svg viewBox="0 0 48 48" className="h-11 w-11 shrink-0 text-[#C5A15B]">
+      <rect x="2" y="2" width="44" height="44" rx="4" fill="#FAF9F6" stroke="#E7E4DE" strokeWidth="1.2" />
+      {index === 0 && (
+        // OCR scan lines over document
+        <g stroke="currentColor" strokeWidth="1.6" fill="none">
+          <rect x="13" y="10" width="22" height="28" rx="2" stroke="#191919" strokeOpacity="0.4" />
+          <line x1="10" y1="22" x2="38" y2="22" />
+          <line x1="17" y1="16" x2="31" y2="16" strokeOpacity="0.5" />
+          <line x1="17" y1="28" x2="29" y2="28" strokeOpacity="0.5" />
+        </g>
+      )}
+      {index === 1 && (
+        // GIS map pin & polygon
+        <g stroke="currentColor" strokeWidth="1.6" fill="none">
+          <polygon points="10,34 18,16 36,20 30,36" stroke="#191919" strokeOpacity="0.45" />
+          <circle cx="24" cy="24" r="4" fill="currentColor" />
+        </g>
+      )}
+      {index === 2 && (
+        // PostGIS spatial database cylinder + grid
+        <g stroke="currentColor" strokeWidth="1.5" fill="none">
+          <ellipse cx="24" cy="14" rx="12" ry="4.5" />
+          <path d="M12 14 v18 c0 2.5 5.4 4.5 12 4.5 s12-2 12-4.5 V14" stroke="#191919" strokeOpacity="0.5" />
+          <circle cx="24" cy="25" r="3" />
+        </g>
+      )}
+      {index === 3 && (
+        // Clean Architecture concentric rings
+        <g stroke="currentColor" strokeWidth="1.4" fill="none">
+          <circle cx="24" cy="24" r="14" stroke="#191919" strokeOpacity="0.35" />
+          <circle cx="24" cy="24" r="9" />
+          <circle cx="24" cy="24" r="3.5" fill="currentColor" />
+        </g>
+      )}
+      {index === 4 && (
+        // RESTful APIs two-way exchange
+        <g stroke="currentColor" strokeWidth="1.6" fill="none">
+          <line x1="12" y1="18" x2="34" y2="18" />
+          <polyline points="29,14 34,18 29,22" />
+          <line x1="36" y1="30" x2="14" y2="30" stroke="#191919" strokeOpacity="0.5" />
+          <polyline points="19,26 14,30 19,34" stroke="#191919" strokeOpacity="0.5" />
+        </g>
+      )}
+      {index === 5 && (
+        // SHA-256 integrity hash seal
+        <g stroke="currentColor" strokeWidth="1.5" fill="none">
+          <path d="M24 10 L35 15 V25 C35 31 29.5 35.5 24 38 C18.5 35.5 13 31 13 25 V15 Z" />
+          <polyline points="19,24 23,28 30,20" stroke="#191919" strokeOpacity="0.7" />
+        </g>
+      )}
+    </svg>
+  );
+};

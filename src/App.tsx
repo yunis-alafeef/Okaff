@@ -1,0 +1,193 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
+import { AssetStudio } from './components/AssetStudio';
+import { PresentationHUD } from './components/PresentationHUD';
+import { SlideOverviewDrawer } from './components/SlideOverviewDrawer';
+import { SlideStage } from './components/SlideStage';
+import { SpeakerPanel } from './components/SpeakerPanel';
+import { PresentationProvider, usePresentation } from './context/PresentationContext';
+
+const PresentationShell: React.FC = () => {
+  const {
+    mode,
+    slides,
+    overviewOpen,
+    setOverviewOpen,
+    setSpeakerMode,
+    goToSlide,
+    nextSlide,
+    prevSlide,
+    toast,
+  } = usePresentation();
+
+  // Controls hidden by default during presentation; appear on mouse move, touch, or Escape
+  const [hudVisible, setHudVisible] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const hideTimerRef = useRef<number | null>(null);
+
+  const revealHud = useCallback(() => {
+    setHudVisible(true);
+    if (hideTimerRef.current) {
+      window.clearTimeout(hideTimerRef.current);
+    }
+    hideTimerRef.current = window.setTimeout(() => {
+      setHudVisible(false);
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) {
+        window.clearTimeout(hideTimerRef.current);
+      }
+    };
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'presentation') return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (isInput) return;
+
+      if (e.key === 'Escape') {
+        if (overviewOpen) {
+          setOverviewOpen(false);
+        } else {
+          setHudVisible((v) => !v);
+        }
+        return;
+      }
+
+      if (overviewOpen) return;
+
+      switch (e.key) {
+        case 'ArrowRight':
+          e.preventDefault();
+          nextSlide();
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          prevSlide();
+          break;
+        case ' ':
+          e.preventDefault();
+          nextSlide();
+          break;
+        case 'Enter':
+          if (!target || target.tagName !== 'BUTTON') {
+            e.preventDefault();
+            nextSlide();
+          }
+          break;
+        case 'Home':
+          e.preventDefault();
+          goToSlide(0);
+          break;
+        case 'End':
+          e.preventDefault();
+          goToSlide(slides.length - 1);
+          break;
+        case 'f':
+        case 'F':
+          e.preventDefault();
+          toggleFullscreen();
+          break;
+        case 'n':
+        case 'N':
+          e.preventDefault();
+          setSpeakerMode((v) => !v);
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    mode,
+    overviewOpen,
+    setOverviewOpen,
+    nextSlide,
+    prevSlide,
+    goToSlide,
+    slides.length,
+    toggleFullscreen,
+    setSpeakerMode,
+  ]);
+
+  return (
+    <div className="relative h-full w-full select-none bg-[#FAF9F6]">
+      {mode === 'studio' ? (
+        <AssetStudio />
+      ) : (
+        <div
+          onMouseMove={revealHud}
+          onTouchStart={revealHud}
+          className="relative flex h-screen w-screen overflow-hidden bg-[#F1F0EC]"
+        >
+          <div className="relative flex-1 h-full overflow-hidden">
+            <SlideStage onUserActivity={revealHud} />
+            <PresentationHUD
+              visible={hudVisible || overviewOpen}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={toggleFullscreen}
+            />
+          </div>
+          <SpeakerPanel />
+          <SlideOverviewDrawer />
+        </div>
+      )}
+
+      {/* Global Feedback Toast */}
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-6 z-[60] flex items-center gap-2.5 border border-[#E7E4DE] bg-[#FFFFFF] px-4 py-3 text-xs font-medium text-[#191919] shadow-lg"
+        >
+          {toast.type === 'success' && (
+            <CheckCircle2 className="h-4 w-4 text-[#C5A15B]" />
+          )}
+          {toast.type === 'error' && (
+            <AlertCircle className="h-4 w-4 text-red-600" />
+          )}
+          {toast.type === 'info' && <Info className="h-4 w-4 text-[#737373]" />}
+          <span>{toast.message}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default function App() {
+  return (
+    <PresentationProvider>
+      <PresentationShell />
+    </PresentationProvider>
+  );
+}

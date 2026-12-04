@@ -1,0 +1,211 @@
+import React from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  FolderKanban,
+  LayoutGrid,
+  Maximize2,
+  Minimize2,
+  Mic,
+} from 'lucide-react';
+import { usePresentation } from '../context/PresentationContext';
+
+interface PresentationHUDProps {
+  visible: boolean;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
+}
+
+export const PresentationHUD: React.FC<PresentationHUDProps> = ({
+  visible,
+  isFullscreen,
+  onToggleFullscreen,
+}) => {
+  const {
+    slides,
+    sections,
+    currentSlideIndex,
+    nextSlide,
+    prevSlide,
+    goToSlide,
+    setOverviewOpen,
+    speakerMode,
+    setSpeakerMode,
+    setMode,
+    getSpeakerNameForSection,
+  } = usePresentation();
+
+  const currentSlide = slides[currentSlideIndex];
+  const currentSection =
+    sections.find((s) => s.id === currentSlide.sectionId) ?? sections[0];
+  const speakerName = getSpeakerNameForSection(currentSection);
+
+  return (
+    <div
+      className={`pointer-events-none fixed inset-0 z-40 flex flex-col justify-between transition-opacity duration-300 ${
+        visible ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      {/* Top Minimal Control Bar */}
+      <div className="flex items-center justify-between px-6 pt-4">
+        <div
+          className={`pointer-events-auto flex items-center gap-3 border border-[#E7E4DE] bg-[#FFFFFF]/92 px-4 py-2 shadow-sm backdrop-blur-md ${
+            visible ? '' : 'pointer-events-none'
+          }`}
+        >
+          <span className="font-display text-xs font-bold text-[#C5A15B] tabular-nums">
+            {currentSection.defaultStudentLabel}
+          </span>
+          <span className="text-[#D4D4D4]">·</span>
+          <span className="text-xs font-medium text-[#191919]">{speakerName}</span>
+          <span className="hidden md:inline text-[#D4D4D4]">·</span>
+          <span className="hidden md:inline text-xs text-[#737373]">
+            {currentSection.title}
+          </span>
+        </div>
+
+        <div
+          className={`pointer-events-auto flex items-center gap-2 border border-[#E7E4DE] bg-[#FFFFFF]/92 p-1.5 shadow-sm backdrop-blur-md ${
+            visible ? '' : 'pointer-events-none'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setOverviewOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:bg-[#FAF9F6] hover:text-[#C5A15B]"
+            title="فهرس الشرائح المصغر"
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            <span>الشرائح</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSpeakerMode((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
+              speakerMode
+                ? 'bg-[#191919] text-[#FAF9F6]'
+                : 'text-[#191919] hover:bg-[#FAF9F6] hover:text-[#C5A15B]'
+            }`}
+            title="وضع المتحدث (N)"
+          >
+            <Mic className="h-3.5 w-3.5" />
+            <span>وضع المتحدث</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMode('studio')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:bg-[#FAF9F6] hover:text-[#C5A15B]"
+            title="استوديو إدارة المحتوى والصور"
+          >
+            <FolderKanban className="h-3.5 w-3.5" />
+            <span>استوديو العرض</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            className="inline-flex items-center gap-1.5 border-r border-[#E7E4DE] pr-3 pl-2 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:text-[#C5A15B]"
+            title="ملء الشاشة (F)"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom Sleek Progress & Navigation Bar */}
+      <div className="px-6 pb-4">
+        <div
+          className={`pointer-events-auto mx-auto max-w-5xl border border-[#E7E4DE] bg-[#FFFFFF]/94 px-5 py-3 shadow-md backdrop-blur-md ${
+            visible ? '' : 'pointer-events-none'
+          }`}
+        >
+          {/* 5-Section Segmented Progress Rail */}
+          <div className="mb-3 grid grid-cols-[repeat(30,minmax(0,1fr))] gap-1">
+            {slides.map((s, idx) => {
+              const isActive = idx === currentSlideIndex;
+              const isPassed = idx < currentSlideIndex;
+              const isSectionStart = sections.some(
+                (sec) => sec.slideRange[0] === s.id && s.id !== 1
+              );
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => goToSlide(idx)}
+                  title={`الشريحة ${s.id}: ${s.title}`}
+                  className={`group relative h-2 transition-all duration-200 ${
+                    isSectionStart ? 'mr-1' : ''
+                  } ${
+                    isActive
+                      ? 'bg-[#C5A15B] scale-y-125'
+                      : isPassed
+                      ? 'bg-[#D8C08D]'
+                      : 'bg-[#F1F0EC] hover:bg-[#E7E4DE]'
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          {/* Section Indicator + Next / Prev Controls */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 overflow-x-auto">
+              {sections.map((sec) => {
+                const active = sec.id === currentSection.id;
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => goToSlide(sec.slideRange[0] - 1)}
+                    className={`whitespace-nowrap px-2.5 py-1 text-[11px] transition-colors ${
+                      active
+                        ? 'bg-[#FAF9F6] border border-[#C5A15B] font-semibold text-[#191919]'
+                        : 'text-[#737373] hover:text-[#191919]'
+                    }`}
+                  >
+                    <span>{sec.defaultStudentLabel}</span>
+                    <span className="mx-1 text-[#C5A15B] tabular-nums">
+                      ({sec.slideRange[0]}–{sec.slideRange[1]})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="ml-2 font-display text-xs font-bold text-[#191919] tabular-nums">
+                {String(currentSlideIndex + 1).padStart(2, '0')} / {slides.length}
+              </span>
+              <button
+                type="button"
+                onClick={prevSlide}
+                disabled={currentSlideIndex === 0}
+                className="inline-flex items-center gap-1 border border-[#E7E4DE] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#191919] transition-colors hover:border-[#C5A15B] disabled:opacity-40"
+                title="الشريحة السابقة (السهم الأيسر)"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+                <span>السابق</span>
+              </button>
+              <button
+                type="button"
+                onClick={nextSlide}
+                disabled={currentSlideIndex === slides.length - 1}
+                className="inline-flex items-center gap-1 bg-[#191919] px-3.5 py-1.5 text-xs font-medium text-[#FAF9F6] transition-colors hover:bg-[#C5A15B] disabled:opacity-40"
+                title="الشريحة التالية (السهم الأيمن / Space)"
+              >
+                <span>التالي</span>
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
